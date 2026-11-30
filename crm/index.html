@@ -5610,22 +5610,32 @@ function viewBooks(v, r) {
   setTitle("Transactions");
   needBooks(v, () => {
     const f = r.q.get("f") || "review", per = r.q.get("p") || "all", acct = r.q.get("a") || "", cat = r.q.get("cat") || "", q = (r.q.get("q") || "").toLowerCase();
+    // Sort (Ben, 2026-11-30: "sort transactions by amount, in general and each payee"): amounts compare by size, in or out
+    const SORTS = f === "payee" ? [["count", "Most transactions"], ["big", "Biggest total"], ["small", "Smallest total"], ["name", "A–Z"]]
+      : [["new", "Newest first"], ["old", "Oldest first"], ["big", "Largest amount"], ["small", "Smallest amount"]];
+    const sortBy = SORTS.some(([k]) => k === r.q.get("s")) ? r.q.get("s") : SORTS[0][0];
     const [from, to] = r.q.get("from") ? [r.q.get("from"), r.q.get("to") || TODAY] : periodRange(per);
     const inPeriod = BK.tx.filter((t) => t.date >= from && t.date <= to && (!acct || t.account_id === acct));
     const by = { review: inPeriod.filter((t) => t.status === "review"), done: inPeriod.filter((t) => t.status === "done"), excluded: inPeriod.filter((t) => t.status === "excluded"), all: inPeriod };
     by.unsure = by.review.filter((t) => { const s2 = B.suggest(t, BK.rules, BKI.cats, BKI.ctx); return !s2 || s2.conf < 0.6; });
     let groups = B.payeeGroups(q ? by.review.filter((t) => (lc(t.name) + " " + lc(t.merchant)).includes(q)) : by.review, BK.rules, BKI.cats, BKI.ctx);
+    if (sortBy === "big") groups = [...groups].sort((a2, b2) => Math.abs(b2.total) - Math.abs(a2.total));
+    else if (sortBy === "small") groups = [...groups].sort((a2, b2) => Math.abs(a2.total) - Math.abs(b2.total));
+    else if (sortBy === "name") groups = [...groups].sort((a2, b2) => a2.name.localeCompare(b2.name));
     by.payee = groups;
     let list = f === "payee" ? [] : (by[f] || by.review);
     if (cat) list = list.filter((t) => t.category === cat);
     if (q) list = list.filter((t) => (lc(t.name) + " " + lc(t.merchant) + " " + lc(t.note) + " " + catName(t.category).toLowerCase() + " " + Math.abs(t.amount).toFixed(2)).includes(q));
+    if (sortBy === "old") list = [...list].sort((a2, b2) => (a2.date < b2.date ? -1 : a2.date > b2.date ? 1 : 0));
+    else if (sortBy === "big") list = [...list].sort((a2, b2) => Math.abs(b2.amount) - Math.abs(a2.amount));
+    else if (sortBy === "small") list = [...list].sort((a2, b2) => Math.abs(a2.amount) - Math.abs(b2.amount));
     // money in / out leave out moves between Ben's own accounts and card payments (filed or suggested as transfers)
     const isMove = (t) => { const c = t.category || (B.suggest(t, BK.rules, BKI.cats, BKI.ctx) || {}).category; return (BKI.byId.get(c) || {}).type === "transfer"; };
     const real = inPeriod.filter((t) => t.status !== "excluded" && !isMove(t));
     const moneyIn = real.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
     const moneyOut = real.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
     const lastSync = BK.accounts.filter((a) => a.linked && a.synced_at).map((a) => a.synced_at).sort().pop();
-    const qs = (o) => "books?" + new URLSearchParams(Object.entries({ f, p: per, a: acct, cat, q: r.q.get("q") || "", ...(r.q.get("from") ? { from, to } : {}), ...o }).filter(([, x]) => x)).toString();
+    const qs = (o) => "books?" + new URLSearchParams(Object.entries({ f, p: per, a: acct, cat, q: r.q.get("q") || "", s: sortBy === SORTS[0][0] ? "" : sortBy, ...(r.q.get("from") ? { from, to } : {}), ...o }).filter(([, x]) => x)).toString();
     for (const id of [...bkSel]) if (!list.some((t) => t.id === id)) bkSel.delete(id);
     const shown = list.slice(0, bkShow);
     v.innerHTML = `<div class="wrap">
@@ -5641,10 +5651,11 @@ function viewBooks(v, r) {
       </div>
       <div class="toolbar">
         <div class="chips">${[["review", "For review"], ["payee", "By payee"], ["unsure", "Unsure"], ["done", "Categorised"], ["excluded", "Excluded"], ["all", "All"]].map(([k, l]) =>
-          `<button class="chip ${k === f ? "on" : ""}" data-go="${qs({ f: k })}">${l} <span class="n">${by[k].length}</span></button>`).join("")}</div>
+          `<button class="chip ${k === f ? "on" : ""}" data-go="${qs({ f: k, s: "" })}">${l} <span class="n">${by[k].length}</span></button>`).join("")}</div>
         <div class="spacer"></div>
         <select class="inp sm" id="bkPer">${PERIODS.map(([k, l]) => `<option value="${k}" ${k === per && !r.q.get("from") ? "selected" : ""}>${l}</option>`).join("")}${r.q.get("from") ? `<option selected>${X.niceDate(from, { weekday: false })} – ${X.niceDate(to, { weekday: false })}</option>` : ""}</select>
         <select class="inp sm" id="bkAcct"><option value="">All accounts</option>${BK.accounts.map((a) => `<option value="${esc(a.id)}" ${a.id === acct ? "selected" : ""}>${esc(a.name)}${a.mask ? " ••" + esc(a.mask) : ""}</option>`).join("")}</select>
+        <select class="inp sm" id="bkSortBy" aria-label="Sort">${SORTS.map(([k, l]) => `<option value="${k}" ${k === sortBy ? "selected" : ""}>${l}</option>`).join("")}</select>
         <input class="search2" id="bkQ" placeholder="Search description, amount, note" value="${esc(r.q.get("q") || "")}">
       </div>
       ${f === "payee" ? payeeView(groups) : ""}
@@ -5662,6 +5673,7 @@ function viewBooks(v, r) {
     const go2 = (o) => go(qs(o));
     $("#bkPer", v).onchange = (e) => { const x = e.target.value; if (PERIODS.some((p2) => p2[0] === x)) go("books?" + new URLSearchParams(Object.entries({ f, p: x, a: acct, cat }).filter(([, y]) => y))); };
     $("#bkAcct", v).onchange = (e) => go2({ a: e.target.value });
+    $("#bkSortBy", v).onchange = (e) => go2({ s: e.target.value === SORTS[0][0] ? "" : e.target.value });
     $("#bkQ", v).onkeydown = (e) => { if (e.key === "Enter") go2({ q: e.target.value }); };
     $("#bkSync", v).onclick = (e) => busy(e.currentTarget, async () => { toast("Asking the bank for new transactions…"); await loadBooks("force"); toast(BK.synced && BK.synced.added ? `${BK.synced.added} new transactions.` : "Up to date."); render(); });
     $("#bkRules", v).onclick = () => rulesSheet();
@@ -5738,14 +5750,16 @@ function payeeView(groups) {
   return `<div class="note" style="margin-bottom:12px">${ic("wand")}<span>Each payee once, biggest first. Filing a group files all its transactions; tick <b>Always</b> to make a rule, so new ones file themselves.</span></div>
   <div class="card pgroups">${groups.slice(0, 150).map((g, i) => `<div class="pg">
     <div class="pgmain"><div class="t1">${esc(g.name)} <span class="cnt">×${g.rows.length}</span></div>
-      <div class="t2">${g.dir === "in" ? "Money in" : "Money out"} · ${X.usd(Math.abs(g.total), true)} · ${X.niceDate(g.rows[g.rows.length - 1].date, { weekday: false })}${g.rows.length > 1 ? " – " + X.niceDate(g.rows[0].date, { weekday: false }) : ""}</div>
+      <div class="t2">${g.dir === "in" ? "Money in" : "Money out"} · ${X.usd(Math.abs(g.total), true)}${g.rows.length > 1 ? ` (${payeeRange(g.rows)})` : ""} · ${X.niceDate(g.rows[g.rows.length - 1].date, { weekday: false })}${g.rows.length > 1 ? " – " + X.niceDate(g.rows[0].date, { weekday: false }) : ""}</div>
       ${g.sug ? `<div class="sugwhy">${confDot(g.sug.conf)}${esc(g.sug.reason || "")}${g.agree < g.rows.length ? ` · <b>${g.agree} of ${g.rows.length}</b> agree` : ""}</div>` : `<div class="sugwhy">${confDot(0)}No suggestion yet</div>`}</div>
     <div class="pgact">${g.sug ? `<button class="btn sm good" data-pgok="${i}">${ic("check")}${g.agree === g.rows.length ? (g.rows.length > 1 ? "File all as " : "File as ") : `File ${g.agree} as `}${esc(catName(g.sug.category))}</button>` : ""}
       ${catSelect("", `data-pgcat="${i}" aria-label="File all under"`)}
       <label class="check sm" title="Make a rule so new ones file themselves"><input type="checkbox" data-pgrule="${i}" ${g.rows.length >= 3 ? "checked" : ""}>Always</label>
-      <a class="btn sm ghost" href="#/books?f=review&q=${encodeURIComponent(g.name)}">See them</a></div></div>`).join("")}
+      <a class="btn sm ghost" href="#/books?f=review&s=big&q=${encodeURIComponent(g.name)}" title="This payee's transactions, largest first">See them</a></div></div>`).join("")}
     ${groups.length > 150 ? `<div class="small muted" style="padding:10px">${groups.length - 150} smaller payees not shown; file these first.</div>` : ""}</div>`;
 }
+const payeeRange = (rows) => { const a = rows.map((t) => Math.abs(t.amount)); const lo = Math.min(...a), hi = Math.max(...a);
+  return lo === hi ? X.usd(hi, true) + " each" : `${X.usd(lo, true)}–${X.usd(hi, true)} each`; };
 async function fileGroup(g, ids, cat, ruleBox) {
   if (!ids.length) return;
   await bkPatch(ids, { category: cat, status: "done" }, null, false, true);
