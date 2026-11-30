@@ -1656,6 +1656,40 @@
   #msheet .nlbl { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 6px; border-radius: 6px; vertical-align: 2px;
     color: var(--th-on, #fff); background: rgba(var(--th-a),0.5); }
   #msheet .btn.sm { flex: none; padding: 6px 10px; min-width: 0; }
+  /* Today (2026-11-30): the whole day on one screen */
+  #money .tday { max-width: 760px; margin: 0 auto; }
+  #money .tdhead { padding: 6px 4px 14px; }
+  #money .tdhi { font-family: "Orbitron", sans-serif; font-size: 22px; letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 18px rgba(var(--th-a),0.45); }
+  #money .tdwhen { color: var(--th-ink2, #c9d6ee); font-size: 15px; margin-top: 2px; }
+  #money .tdwx { margin-top: 10px; color: var(--th-ink2, #c9d6ee); font-size: 14.5px; } #money .tdwx b { font-size: 20px; color: #fff; margin-right: 4px; } #money .tdwx span { color: var(--th-ink3, #8fa0c8); }
+  #money .sect .tdmore { margin-left: auto; font-size: 13px; color: var(--th-soft); text-decoration: none; }
+  #money .sect:has(.tdmore) { display: flex; align-items: baseline; }
+  #money .tdcard { padding: 4px 0; overflow: hidden; }
+  #money .tdrow { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; }
+  #money .tdcard > .tdrow:first-child, #money .tdcard > .tdsub + .tdrow { border-top: 0; }
+  #money .tdrow .grow { flex: 1; min-width: 0; } #money .tdrow .name { font-weight: 600; }
+  #money .tdrow.tdhd b { font-size: 16px; } #money .tdrow.tdhd .meta { color: var(--th-soft); }
+  #money .tdtime { flex: none; width: 76px; font-size: 13px; color: var(--th-soft); font-variant-numeric: tabular-nums; }
+  #money .tdamt { flex: none; font-variant-numeric: tabular-nums; color: var(--th-ink2, #c9d6ee); }
+  #money .tdok { flex: none; font-size: 12px; padding: 2px 8px; border-radius: 10px; color: #0b2a1c; background: #34d399; }
+  #money .tdsub { padding: 10px 14px 2px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--th-ink3, #8fa0c8); border-top: 1px solid var(--line); }
+  #money .tdbox { flex: none; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid rgba(var(--th-a),0.6); }
+  #money .tdlate { color: #fb7185 !important; }
+  #money .tdtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+  #money .tdtile { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; text-decoration: none; color: inherit; background: rgba(var(--th-input, 14,16,48),0.45); border: 1px solid var(--line); }
+  #money .tdtile b { font-size: 20px; color: #fff; font-variant-numeric: tabular-nums; } #money .tdtile b small { font-size: 12px; color: var(--th-ink3, #8fa0c8); margin-left: 4px; font-weight: 500; }
+  #money .tdtile span { font-size: 12.5px; color: var(--th-ink2, #c9d6ee); }
+  #money .tdtile.warn { border-color: rgba(251,191,36,0.5); } #money .tdtile.warn b { color: #fcd34d; }
+  #money .tdtile.good b { color: #6ee7b7; }
+  #money .tdhealth { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  #money .tdh { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  #money .tdh .tdhl { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--th-ink3, #8fa0c8); }
+  #money .tdh b { font-size: 20px; color: #fff; } #money .tdh b small { font-size: 13px; color: var(--th-ink3, #8fa0c8); font-weight: 500; }
+  #money .tdh .tdlive { color: var(--th-soft); }
+  #money .tdchip { margin-top: 4px; font-size: 12px; padding: 3px 9px; border-radius: 10px; background: rgba(var(--th-a),0.16); color: var(--th-pale, #fff); }
+  #money .tdbar { display: block; width: 100%; height: 6px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 2px 0; }
+  #money .tdbar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--th-a-hex), rgb(var(--th-g2))); }
+  #money .tdbar.p i { background: linear-gradient(90deg, rgb(var(--th-g2)), var(--th-a-hex)); }
   /* ================================================================ the talk screen, premium (Ben, 2026-11-21)
      Shared by the phone app (index.template.html) and the laptop window (jarvis/ui/static/index.html): build.py puts it in
      the shared CSS. The shared CSS sits in the middle of each page's own styles, so these rules start with "body" to win.
@@ -1842,6 +1876,7 @@
   <div id="dmain">
   <div class="dsect">Screens</div>
   <a href="#" id="navJarvis" class="ditem"><span>Jarvis<small>Talk to Jarvis</small></span><em>›</em></a>
+  <a href="#" id="navToday" class="ditem"><span>Today<small>Your whole day on one screen</small></span><em>›</em></a>
   <a href="#" id="navMoney" class="ditem" aria-expanded="false"><span>Money<small>Business, personal, customers, truck</small></span><em class="dchev">▸</em></a>
   <div id="moneySub" class="dsub">
     <a href="#" id="moneyBiz" class="ditem"><span>Business<small>Accounts, spending, invoices</small></span><em>›</em></a>
@@ -2397,7 +2432,7 @@
     menuBtn.setAttribute("aria-expanded", open); drawer.setAttribute("aria-hidden", !open);
     if (open && !was) {   // show which screen you're on
       const m = $("money").classList.contains("on") && $("mtitle").textContent;
-      for (const [id, on] of [["navJarvis", !m], ["moneyBiz", m === "BUSINESS"], ["moneyPers", m === "PERSONAL"], ["navCrm", m === "CUSTOMERS"], ["navCosts", m === "JARVIS COSTS"], ["navPersona", m === "PERSONALITY"], ["navLook", m === "COLOURS"], ["navAlerts", m === "ALERTS"], ["navRules", m === "ASK FIRST"], ["navMemory", m === "MEMORY"], ["navVoice", m === "VOICE"], ["navCalls", m === "CALLS"], ["navFit", m === "WORKOUTS"], ["navFood", m === "NUTRITION"], ["navCook", m === "COOKBOOK"], ["navChk", m === "CHECKLISTS"], ["navDope", m === "DOPAMINE HOLE"], ["navPlay", m === "PLAY"], ["navFeedback", m === "FEEDBACK"], ["goalsBiz", m === "BUSINESS GOALS"], ["goalsPers", m === "PERSONAL GOALS" || / BINGO$/.test(m)]]) $(id).classList.toggle("cur", on);
+      for (const [id, on] of [["navJarvis", !m], ["moneyBiz", m === "BUSINESS"], ["moneyPers", m === "PERSONAL"], ["navCrm", m === "CUSTOMERS"], ["navCosts", m === "JARVIS COSTS"], ["navPersona", m === "PERSONALITY"], ["navLook", m === "COLOURS"], ["navAlerts", m === "ALERTS"], ["navRules", m === "ASK FIRST"], ["navMemory", m === "MEMORY"], ["navVoice", m === "VOICE"], ["navCalls", m === "CALLS"], ["navFit", m === "WORKOUTS"], ["navFood", m === "NUTRITION"], ["navCook", m === "COOKBOOK"], ["navChk", m === "CHECKLISTS"], ["navDope", m === "DOPAMINE HOLE"], ["navToday", m === "TODAY"], ["navPlay", m === "PLAY"], ["navFeedback", m === "FEEDBACK"], ["goalsBiz", m === "BUSINESS GOALS"], ["goalsPers", m === "PERSONAL GOALS" || / BINGO$/.test(m)]]) $(id).classList.toggle("cur", on);
       showSettings(["JARVIS COSTS", "PERSONALITY", "COLOURS", "ALERTS", "ASK FIRST", "MEMORY", "VOICE"].includes(m));   // the cog's page holds Jarvis costs, so open there from it
       subOpen("Money", m === "BUSINESS" || m === "PERSONAL" || m === "CUSTOMERS" || m === "CHECKLISTS");   // on one of their screens, show the group open
       subOpen("Health", m === "WORKOUTS" || m === "NUTRITION" || m === "COOKBOOK" || m === "DOPAMINE HOLE");
@@ -2839,6 +2874,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (M.book === "fit") return loadFit();
       if (M.book === "food") return loadFood();
       if (M.book === "dope") return loadDope();
+      if (M.book === "today") return loadToday();
       if (M.book === "fb") return loadFb();
       if (M.book === "cook") return loadCook();
       if (M.book === "chk") return loadChk();
@@ -2870,8 +2906,8 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (!tabs.some(([k]) => k === tab) && !(M.book === "fit" && (tab === "fset" || tab === "ranks")) && !(M.book === "food" && tab === "calc") && !(M.book === "cook" && tab === "crecipe")) tab = tabs[0][0];   // Workouts' Settings: reached from Home
       el.querySelectorAll("nav button").forEach((b, i) => { b.style.display = tabs[i] ? "" : "none"; if (tabs[i]) { b.dataset.tab = tabs[i][0]; b.textContent = tabs[i][1]; } });   // screens with fewer than 4 tabs hide the rest
       M.tab = tab;
-      $("mtitle").textContent = { business: "BUSINESS", personal: "PERSONAL", costs: "JARVIS COSTS", crm: "CUSTOMERS", goalsBiz: "BUSINESS GOALS", goalsPers: "PERSONAL GOALS", bingo: "BINGO", persona: "PERSONALITY", calls: "CALLS", fit: "WORKOUTS", food: "NUTRITION", dope: "DOPAMINE HOLE", fb: "FEEDBACK", cook: "COOKBOOK", chk: "CHECKLISTS", play: "PLAY", look: "COLOURS", alerts: "ALERTS", rules: "ASK FIRST", memory: "MEMORY", voice: "VOICE" }[M.book];
-      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "look" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
+      $("mtitle").textContent = { business: "BUSINESS", personal: "PERSONAL", costs: "JARVIS COSTS", crm: "CUSTOMERS", goalsBiz: "BUSINESS GOALS", goalsPers: "PERSONAL GOALS", bingo: "BINGO", persona: "PERSONALITY", calls: "CALLS", fit: "WORKOUTS", food: "NUTRITION", dope: "DOPAMINE HOLE", today: "TODAY", fb: "FEEDBACK", cook: "COOKBOOK", chk: "CHECKLISTS", play: "PLAY", look: "COLOURS", alerts: "ALERTS", rules: "ASK FIRST", memory: "MEMORY", voice: "VOICE" }[M.book];
+      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
       el.classList.toggle("look", M.book === "look");   // the Colours page lays out its own two halves
       el.classList.toggle("fit", M.book === "fit"); document.body.classList.toggle("fitui", M.book === "fit");   // Workouts' brighter, pinker look
       body.scrollTop = 0; hideTip(); el.classList.add("on");
@@ -2900,6 +2936,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
     $("navFit").onclick = (e) => { e.preventDefault(); goBook("fit"); };
     $("navFood").onclick = (e) => { e.preventDefault(); goBook("food"); };
     $("navDope").onclick = (e) => { e.preventDefault(); goBook("dope"); };
+    $("navToday").onclick = (e) => { e.preventDefault(); goBook("today"); };
     $("navPlay").onclick = (e) => { e.preventDefault(); goBook("play"); };
     $("navChk").onclick = (e) => { e.preventDefault(); goBook("chk"); };
     $("navCook").onclick = (e) => { e.preventDefault(); goBook("cook"); };
@@ -6816,6 +6853,116 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       return Promise.reject(new Error("demo: " + action));
     }
 
+    // -------------------------------------------------------------- Today (2026-11-30, Ben picked it)
+    // The screen to open every morning: the whole day from every corner of Jarvis in one place (cloud route /today,
+    // tools_today.ts). A "book" of the money screen called today (title TODAY, no tabs). Tapping a part opens that
+    // screen (a step, so back comes here); business parts open the VITRA CRM. Inserted into money.js by app/build.py.
+    const TD = { data: null, at: 0 };
+    async function tcall() {
+      if (DEMO) return todayDemo();
+      const auth = await authHeaders();
+      if (!auth) { showSignin(true); throw new Error("This phone isn't paired."); }
+      const r = await fetch(FN + "/today", { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify({ tz: TZ }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Couldn't gather today (${r.status})`);
+      return j;
+    }
+    async function loadToday() {
+      M.busy = M.data ? "" : "Gathering your day…"; M.error = ""; render();
+      try { TD.data = await tcall(); TD.at = Date.now(); M.cache.today = TD.data; if (M.book !== "today") return; M.data = TD.data; }
+      catch (e) { if (M.book !== "today") return; M.error = e.message; }
+      M.busy = ""; render();
+    }
+    const todayOpen = () => M.book === "today" && el.classList.contains("on");
+    window.addEventListener("jarvis:reply", () => { if (todayOpen()) setTimeout(loadToday, 800); });   // he did something by voice
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && todayOpen() && Date.now() - TD.at > 120000) loadToday(); });
+    function todayGo(book) { const from = { book: M.book, tab: M.tab }; nav.push(() => show(from.book, from.tab)); show(book, "dash"); }
+    const crmLink = (path) => "crm/#/" + path;
+    const money0 = (n) => "$" + Math.round(+n || 0).toLocaleString();
+    const tdDay = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+
+    function renderToday() {
+      const t = M.data || {}, b = t.business, w = t.weather, h = new Date().getHours();
+      const hello = h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+      const when = new Date((t.day || "") + "T12:00:00").toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+      const tile = (attrs, n, label, cls = "") => `<a class="tdtile ${cls}" ${attrs}><b>${n}</b><span>${label}</span></a>`;
+      let x = `<div class="tdhead"><div class="tdhi">${hello}, Ben</div><div class="tdwhen">${esc(when)}</div>
+        ${w ? `<div class="tdwx"><b>${w.now}°</b> ${esc(w.sky)} · high ${w.high}° low ${w.low}°${w.rain >= 20 ? ` · ${w.rain}% rain` : ""}<span> · ${esc(w.place)}</span></div>` : ""}</div>`;
+
+      // business: today's visits, then what needs him
+      if (b) {
+        x += `<div class="sect"><span class="label">Business</span><a class="tdmore" href="crm/">Open CRM ›</a></div><div class="card tdcard">`;
+        if (b.jobs.length) x += `<a class="tdrow tdhd" href="${crmLink("route")}"><div class="grow"><b>${b.jobs.length} visit${b.jobs.length === 1 ? "" : "s"} today</b><div class="meta">Today's route ›</div></div></a>` +
+          b.jobs.slice(0, 6).map((j) => `<a class="tdrow" href="${crmLink("route")}"><span class="tdtime">${esc(j.time || "Any time")}</span><div class="grow"><div class="name">${esc(j.name)}</div>
+            <div class="meta">${esc(j.services || "")}${j.city ? " · " + esc(j.city) : ""}</div></div>${j.status === "done" ? `<span class="tdok">Done</span>` : `<span class="tdamt">${money0(j.total)}</span>`}</a>`).join("");
+        else x += `<div class="tdrow"><div class="grow"><b>No visits today</b><div class="meta">${b.next ? `Next: ${esc(b.next.name)}, ${tdDay(b.next.day)}` : "Nothing booked in the next 90 days"}${b.tomorrow ? ` · ${b.tomorrow} tomorrow` : ""}</div></div></div>`;
+        x += `<div class="tdtiles">
+          ${tile(`href="${crmLink("prospects")}"`, b.followUps, (b.followUps === 1 ? "follow-up due" : "follow-ups due") + (b.nudges ? ` · ${b.nudges} estimate${b.nudges === 1 ? " needs" : "s need"} one` : ""), b.followUps ? "warn" : "")}
+          ${tile(`href="${crmLink("messages")}"`, b.messages, b.messages === 1 ? "message waiting" : "messages waiting", b.messages ? "warn" : "")}
+          ${b.requests ? tile(`href="${crmLink("dashboard")}"`, b.requests, b.requests === 1 ? "customer request" : "customer requests", "warn") : ""}
+          ${tile(`href="${crmLink("invoices")}"`, money0(b.paidWeek), `in this week${b.paidToday ? ` · ${money0(b.paidToday)} today` : ""}`, "good")}
+          ${tile(`href="${crmLink("invoices")}"`, money0(b.unpaid), `unpaid · ${b.unpaidCount} invoice${b.unpaidCount === 1 ? "" : "s"}`)}
+          ${t.books && t.books.review ? tile(`href="${crmLink("books?f=payee")}"`, t.books.review, "transactions to sort") : ""}</div></div>`;
+      }
+
+      // calendar, reminders, to-dos
+      const cal = t.calendar, rem = t.reminders || [], td = t.todos;
+      if (cal || rem.length || (td && td.open)) {
+        x += `<div class="sect"><span class="label">Your day</span></div><div class="card tdcard">`;
+        if (cal) x += cal.length ? cal.map((e) => `<div class="tdrow"><span class="tdtime">${e.allDay ? "All day" : esc(e.time)}</span><div class="grow"><div class="name">${esc(e.title)}</div>${e.where ? `<div class="meta">${esc(e.where)}</div>` : ""}</div></div>`).join("")
+          : `<div class="tdrow"><div class="grow"><div class="meta">Nothing on the calendar today.</div></div></div>`;
+        x += rem.map((r) => `<div class="tdrow"><span class="tdtime">${esc(r.time)}</span><div class="grow"><div class="name">${esc(r.label)}</div><div class="meta">${r.kind === "timer" ? "Timer" : "Reminder"}</div></div></div>`).join("");
+        if (td && td.open) x += `<div class="tdsub">To-do list · ${td.open} open</div>` + td.items.map((i) => `<div class="tdrow"><span class="tdbox"></span><div class="grow"><div class="name">${esc(i.title)}</div>
+          ${i.due ? `<div class="meta ${i.overdue ? "tdlate" : ""}">${i.overdue ? "Overdue · " : i.today ? "Due today · " : "Due "}${tdDay(i.due)}</div>` : ""}</div></div>`).join("");
+        x += `</div>`;
+      }
+
+      // health: workout, food, habits
+      const f = t.fit, fd = t.food, hb = t.habits;
+      if (f || fd || hb) {
+        x += `<div class="sect"><span class="label">Health</span></div><div class="tdhealth">`;
+        if (f) x += `<button class="card tdh" data-tgo="fit"><span class="tdhl">Workouts</span>${f.live ? `<b class="tdlive">In progress</b><span class="meta">${esc(f.live.name)} · tap to carry on</span>`
+          : f.today.length ? `<b>Done today</b><span class="meta">${esc(f.today.join(", "))}</span>` : `<b>${f.week} of ${f.target}</b><span class="meta">this week${f.last ? ` · last: ${esc(f.last.name)}, ${tdDay(f.last.day)}` : ""}</span>`}
+          ${f.streak ? `<span class="tdchip">${f.streak}-week streak</span>` : ""}</button>`;
+        if (fd) { const tg = fd.targets || {}, bar = (v, of) => `<i style="width:${of ? Math.min(100, (v / of) * 100) : 0}%"></i>`;
+          x += `<button class="card tdh" data-tgo="food"><span class="tdhl">Food</span><b>${Math.round(fd.totals.kcal)}${tg.kcal ? `<small> / ${tg.kcal.toLocaleString()} kcal</small>` : " kcal"}</b>
+            ${tg.kcal ? `<span class="tdbar">${bar(fd.totals.kcal, tg.kcal)}</span>` : ""}<span class="meta">Protein ${Math.round(fd.totals.protein)}${tg.protein ? ` of ${tg.protein}` : ""} g${fd.entries ? "" : " · nothing logged yet"}</span>
+            ${tg.protein ? `<span class="tdbar p">${bar(fd.totals.protein, tg.protein)}</span>` : ""}</button>`; }
+        if (hb) { const lim = (hb.limits || [])[0];
+          x += `<button class="card tdh" data-tgo="dope"><span class="tdhl">Habits</span>${hb.slipped.length ? `<b class="tdlate">${esc(hb.slipped.join(", "))}</b><span class="meta">slipped today</span>`
+            : `<b>${hb.streak} day${hb.streak === 1 ? "" : "s"} clean</b><span class="meta">no slips today</span>`}
+            ${lim ? `<span class="tdchip">${esc(lim.name)}: ${Math.round(lim.used)} of ${lim.limit}${lim.unit === "minutes" ? " min" : ""}</span>` : ""}</button>`; }
+        x += `</div>`;
+      }
+
+      // anything in progress / for later
+      const extra = [];
+      if (t.checklist) extra.push(`<button class="tdrow" data-tgo="chk"><div class="grow"><div class="name">Loading the truck</div><div class="meta">${t.checklist.done} of ${t.checklist.total} items</div></div><span class="chev">›</span></button>`);
+      if (t.feedback && (t.feedback.open || t.feedback.fixedRecently)) extra.push(`<button class="tdrow" data-tgo="fb"><div class="grow"><div class="name">Feedback & bugs</div>
+        <div class="meta">${t.feedback.open ? `${t.feedback.open} open` : "Nothing open"}${t.feedback.fixedRecently ? ` · ${t.feedback.fixedRecently} fixed lately` : ""}</div></div><span class="chev">›</span></button>`);
+      if (extra.length) x += `<div class="sect"><span class="label">Also</span></div><div class="card tdcard">${extra.join("")}</div>`;
+      x += `<div class="note" style="text-align:center">Updated ${t.at ? new Date(t.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "just now"} · <a href="#" id="tdre">refresh</a></div>`;
+      body.innerHTML = `<div class="tday">${x}</div>`;
+      body.querySelectorAll("[data-tgo]").forEach((b2) => (b2.onclick = () => todayGo(b2.dataset.tgo)));
+      const re = $("tdre"); if (re) re.onclick = (e) => { e.preventDefault(); loadToday(); };
+    }
+    function todayDemo() {
+      const d = new Date(), day = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), at = (h, m) => { const x = new Date(); x.setHours(h, m, 0, 0); return x.toISOString(); };
+      return Promise.resolve({ day, at: new Date().toISOString(),
+        weather: { place: "Eagle Mountain, Utah", now: 38, sky: "partly cloudy", high: 54, low: 36, rain: 23 },
+        calendar: [{ title: "Estimate: Lambert home", time: "10:30 AM", where: "Lehi" }, { title: "BNI lunch", time: "12:00 PM", where: "" }],
+        reminders: [{ kind: "reminder", label: "Order squeegee rubber", time: "4:00 PM", due: at(16, 0) }],
+        todos: { open: 4, items: [{ title: "Renew business license", due: day, today: true }, { title: "Call the truck wrap shop", due: "2026-11-20", overdue: true }, { title: "Buy ladder mitts" }] },
+        business: { jobs: [{ name: "Casey Moreno", time: "9-11 AM", services: "Exterior windows, screens", city: "Saratoga Springs", status: "done", total: 380 },
+          { name: "Box N Lock Storage", time: "1:00 PM", services: "Storefront glass", city: "Lehi", status: "scheduled", total: 240 }],
+          tomorrow: 3, next: null, followUps: 2, nudges: 5, messages: 1, requests: 0, paidToday: 380, paidWeek: 1940, unpaid: 4227.5, unpaidCount: 4 },
+        books: { review: 128 },
+        fit: { live: null, today: [], week: 1, target: 3, streak: 2, last: { name: "Push heavy", day: "2026-11-28" } },
+        food: { totals: { kcal: 1260, protein: 96, carbs: 140, fat: 38 }, targets: { kcal: 2860, protein: 222 }, entries: 3 },
+        habits: { streak: 2, slipsToday: 0, slipped: [], limits: [{ name: "Scrolling", used: 25, limit: 60, unit: "minutes" }] },
+        checklist: null, feedback: { open: 1, fixedRecently: 2 } });
+    }
+
     // -------------------------------------------------------------- Feedback & Bugs (2026-11-22, Ben)
     // Report problems and ideas from the phone the moment they happen; Claude Code works through them later on the PC
     // (feedback/OPEN.md, made by tools/feedback.py sync). A "book" of the money screen called fb (title FEEDBACK), tabs
@@ -6917,7 +7064,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 623fe81 \u00b7 built 2026-11-30 04:54";
+    const APP_VERSION = "phone 757f445 \u00b7 built 2026-11-30 07:50";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
@@ -9230,6 +9377,7 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
         else if (M.book === "fit") renderFit();
         else if (M.book === "food") renderFood();
         else if (M.book === "dope") renderDope();
+        else if (M.book === "today") renderToday();
         else if (M.book === "fb") renderFb();
         else if (M.book === "cook") renderCook();
         else if (M.book === "chk") renderChk();
