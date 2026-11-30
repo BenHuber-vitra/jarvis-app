@@ -1690,6 +1690,22 @@
   #money .tdbar { display: block; width: 100%; height: 6px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 2px 0; }
   #money .tdbar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--th-a-hex), rgb(var(--th-g2))); }
   #money .tdbar.p i { background: linear-gradient(90deg, rgb(var(--th-g2)), var(--th-a-hex)); }
+  /* Today › Habits: a row per habit with Didn't / Did (or minutes) buttons */
+  #money .hbcard { padding: 0; }
+  #money .hbsum { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px 4px; } #money .hbsum b { font-size: 18px; color: #fff; } #money .hbsum span { font-size: 12.5px; color: var(--th-ink3, #8fa0c8); }
+  #money .hbrow { padding: 12px 14px; border-top: 1px solid var(--line); } #money .hbsum + .hbrow { border-top: 0; }
+  #money .hbtop { display: flex; align-items: center; gap: 12px; } #money .hbtop .grow { flex: 1; min-width: 0; } #money .hbtop .name { font-weight: 600; }
+  #money .hbico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(var(--th-a),0.14); }
+  #money .hbico svg { width: 20px; height: 20px; fill: none; stroke: var(--th-soft); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #money .hbstate { flex: none; font-size: 12px; padding: 3px 9px; border-radius: 10px; color: var(--th-ink3, #8fa0c8); background: rgba(255,255,255,0.06); }
+  #money .hbstate.good { color: #0b2a1c; background: #34d399; } #money .hbstate.mid { color: #3b2500; background: #fbbf24; } #money .hbstate.bad { color: #fff; background: #e11d48; }
+  #money .tdbar.hb { margin: 10px 0 0 46px; width: calc(100% - 46px); } #money .tdbar.hb.over i { background: #e11d48; }
+  #money .hbbtns { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0 46px; }
+  #money .hbb { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 10px; cursor: pointer; color: var(--th-pale, #fff); background: rgba(var(--th-input, 14,16,48),0.6); border: 1px solid var(--line); }
+  #money .hbb:disabled { opacity: 0.4; cursor: default; }
+  #money .hbb.ok.on { color: #0b2a1c; background: #34d399; border-color: #34d399; }
+  #money .hbb.no.on { color: #fff; background: #e11d48; border-color: #e11d48; }
+  #money .hbb.ghost { background: none; color: var(--th-ink3, #8fa0c8); }
   /* ================================================================ the talk screen, premium (Ben, 2026-11-21)
      Shared by the phone app (index.template.html) and the laptop window (jarvis/ui/static/index.html): build.py puts it in
      the shared CSS. The shared CSS sits in the middle of each page's own styles, so these rules start with "body" to win.
@@ -6857,7 +6873,7 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
     // The screen to open every morning: the whole day from every corner of Jarvis in one place (cloud route /today,
     // tools_today.ts). A "book" of the money screen called today (title TODAY, no tabs). Tapping a part opens that
     // screen (a step, so back comes here); business parts open the VITRA CRM. Inserted into money.js by app/build.py.
-    const TD = { data: null, at: 0 };
+    const TD = { data: null, at: 0, demo: null };
     async function tcall() {
       if (DEMO) return todayDemo();
       const auth = await authHeaders();
@@ -6919,7 +6935,7 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
 
       // health: workout, food, habits
       const f = t.fit, fd = t.food, hb = t.habits;
-      if (f || fd || hb) {
+      if (f || fd) {
         x += `<div class="sect"><span class="label">Health</span></div><div class="tdhealth">`;
         if (f) x += `<button class="card tdh" data-tgo="fit"><span class="tdhl">Workouts</span>${f.live ? `<b class="tdlive">In progress</b><span class="meta">${esc(f.live.name)} · tap to carry on</span>`
           : f.today.length ? `<b>Done today</b><span class="meta">${esc(f.today.join(", "))}</span>` : `<b>${f.week} of ${f.target}</b><span class="meta">this week${f.last ? ` · last: ${esc(f.last.name)}, ${tdDay(f.last.day)}` : ""}</span>`}
@@ -6928,12 +6944,9 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
           x += `<button class="card tdh" data-tgo="food"><span class="tdhl">Food</span><b>${Math.round(fd.totals.kcal)}${tg.kcal ? `<small> / ${tg.kcal.toLocaleString()} kcal</small>` : " kcal"}</b>
             ${tg.kcal ? `<span class="tdbar">${bar(fd.totals.kcal, tg.kcal)}</span>` : ""}<span class="meta">Protein ${Math.round(fd.totals.protein)}${tg.protein ? ` of ${tg.protein}` : ""} g${fd.entries ? "" : " · nothing logged yet"}</span>
             ${tg.protein ? `<span class="tdbar p">${bar(fd.totals.protein, tg.protein)}</span>` : ""}</button>`; }
-        if (hb) { const lim = (hb.limits || [])[0];
-          x += `<button class="card tdh" data-tgo="dope"><span class="tdhl">Habits</span>${hb.slipped.length ? `<b class="tdlate">${esc(hb.slipped.join(", "))}</b><span class="meta">slipped today</span>`
-            : `<b>${hb.streak} day${hb.streak === 1 ? "" : "s"} clean</b><span class="meta">no slips today</span>`}
-            ${lim ? `<span class="tdchip">${esc(lim.name)}: ${Math.round(lim.used)} of ${lim.limit}${lim.unit === "minutes" ? " min" : ""}</span>` : ""}</button>`; }
         x += `</div>`;
       }
+      if (hb && hb.list) x += habitSection(hb);
 
       // anything in progress / for later
       const extra = [];
@@ -6943,12 +6956,65 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       if (extra.length) x += `<div class="sect"><span class="label">Also</span></div><div class="card tdcard">${extra.join("")}</div>`;
       x += `<div class="note" style="text-align:center">Updated ${t.at ? new Date(t.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "just now"} · <a href="#" id="tdre">refresh</a></div>`;
       body.innerHTML = `<div class="tday">${x}</div>`;
-      body.querySelectorAll("[data-tgo]").forEach((b2) => (b2.onclick = () => todayGo(b2.dataset.tgo)));
+      body.querySelectorAll("[data-tgo]").forEach((b2) => (b2.onclick = (e) => { e.preventDefault(); todayGo(b2.dataset.tgo); }));
+      body.querySelectorAll("[data-hb]").forEach((b2) => (b2.onclick = () => habitTap(b2)));
       const re = $("tdre"); if (re) re.onclick = (e) => { e.preventDefault(); loadToday(); };
+    }
+    // ---- habits: a row each with buttons for what happened or didn't (Ben, 2026-11-30)
+    // Count habits: Didn't / Did. Minute habits: Didn't, +15m, +30m, +1h, +2h (a bar against the day's limit).
+    // "Didn't" is a check-in (kv dopamine_checks); "Did" / minutes log a slip like the Dopamine hole's own buttons.
+    const MINS = [[15, "+15m"], [30, "+30m"], [60, "+1h"], [120, "+2h"]];
+    const fmtM = (m) => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? " " + (m % 60) + "m" : ""}` : `${Math.round(m)}m`;
+    function habitSection(hb) {
+      const rows = hb.list.map((h) => {
+        const mins = h.unit === "minutes", over = h.slipped;
+        const state = h.count ? (mins ? (h.limit ? `${fmtM(h.used)} of ${fmtM(h.limit)}` : fmtM(h.used)) : (h.count > 1 ? `${h.count}× today` : "Happened today")) : h.clean ? "Clean today" : "Not answered";
+        const cls = h.count ? (over ? "bad" : "mid") : h.clean ? "good" : "";
+        return `<div class="hbrow" data-hid="${esc(h.id)}"><div class="hbtop"><span class="hbico"><svg viewBox="0 0 24 24"><path d="${DICON[h.icon] || DICON.spark}"/></svg></span>
+          <div class="grow"><div class="name">${esc(h.name)}</div><div class="meta">${h.streak ? `${h.streak} day${h.streak === 1 ? "" : "s"} clean` : "Starting fresh"}${h.auto ? ` · also counted from ${h.auto === "gym" ? "Workouts" : "Nutrition"}` : h.phone ? " · phone time counts" : ""}</div></div>
+          <span class="hbstate ${cls}">${state}</span></div>
+          ${mins && h.limit ? `<span class="tdbar hb ${over ? "over" : ""}"><i style="width:${Math.min(100, (h.used / h.limit) * 100)}%"></i></span>` : ""}
+          <div class="hbbtns"><button class="hbb ok ${h.clean ? "on" : ""}" data-hb="clean" ${h.count ? "disabled" : ""}>✓ Didn't</button>
+            ${mins ? MINS.map(([m, l]) => `<button class="hbb" data-hb="log" data-amt="${m}">${l}</button>`).join("") : `<button class="hbb no ${h.count ? "on" : ""}" data-hb="log" data-amt="1">✕ Did</button>`}
+            ${h.undo ? `<button class="hbb ghost" data-hb="undo">Undo</button>` : ""}</div></div>`;
+      }).join("");
+      const answered = hb.list.filter((h) => h.count || h.clean).length;
+      return `<div class="sect"><span class="label">Habits</span><a class="tdmore" href="#" data-tgo="dope">Dopamine hole ›</a></div>
+        <div class="card tdcard hbcard"><div class="hbsum"><b>${hb.streak} day${hb.streak === 1 ? "" : "s"} clean</b><span>${answered} of ${hb.list.length} answered today</span></div>${rows}</div>`;
+    }
+    async function hcall(action, payload) {
+      if (DEMO) return habitDemo(action, payload);
+      const auth = await authHeaders();
+      if (!auth) { showSignin(true); throw new Error("This phone isn't paired."); }
+      const r = await fetch(FN + "/dopamine/" + action, { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify({ tz: TZ, ...payload }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Couldn't save that (${r.status})`);
+      return j;
+    }
+    async function habitTap(btn) {
+      const id = btn.closest("[data-hid]").dataset.hid, h = TD.data.habits.list.find((x) => x.id === id), act = btn.dataset.hb;
+      btn.disabled = true;
+      try {
+        if (act === "clean") { const on = !h.clean; await hcall("check", { habit: id, clean: on }); h.clean = on; }
+        else if (act === "log") { const amt = +btn.dataset.amt; const r = await hcall("log", { habit: id, amount: amt });
+          h.count++; h.used += h.unit === "minutes" ? amt : 1; h.clean = false; h.undo = r.slip && r.slip.id; h.streak = 0;
+          h.slipped = h.unit === "minutes" && h.limit ? h.used > h.limit : true; }
+        else if (act === "undo") { await hcall("delete", { id: h.undo }); h.undo = null; }
+        render();
+        if (act === "undo" || act === "log") loadToday();   // streaks and limits from the server
+      } catch (e) { btn.disabled = false; M.error = e.message; render(); }
+    }
+    function habitDemo(action, p) {
+      const h = TD.data.habits.list.find((x) => x.id === p.habit);
+      if (action === "log") return Promise.resolve({ slip: { id: "demo-" + Date.now() } });
+      if (action === "delete") { const x = TD.data.habits.list.find((y) => y.undo === p.id); if (x) { x.count = Math.max(0, x.count - 1); x.used = Math.max(0, x.used - (x.unit === "minutes" ? 30 : 1)); x.slipped = x.count > 0 && (!x.limit || x.used > x.limit); } return Promise.resolve({ ok: true }); }
+      if (action === "check" && h) h.clean = p.clean;
+      return Promise.resolve({ ok: true });
     }
     function todayDemo() {
       const d = new Date(), day = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), at = (h, m) => { const x = new Date(); x.setHours(h, m, 0, 0); return x.toISOString(); };
-      return Promise.resolve({ day, at: new Date().toISOString(),
+      if (TD.demo) return Promise.resolve(TD.demo);   // the demo keeps its state, like the server would
+      return Promise.resolve(TD.demo = { day, at: new Date().toISOString(),
         weather: { place: "Eagle Mountain, Utah", now: 38, sky: "partly cloudy", high: 54, low: 36, rain: 23 },
         calendar: [{ title: "Estimate: Lambert home", time: "10:30 AM", where: "Lehi" }, { title: "BNI lunch", time: "12:00 PM", where: "" }],
         reminders: [{ kind: "reminder", label: "Order squeegee rubber", time: "4:00 PM", due: at(16, 0) }],
@@ -6959,7 +7025,12 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         books: { review: 128 },
         fit: { live: null, today: [], week: 1, target: 3, streak: 2, last: { name: "Push heavy", day: "2026-11-28" } },
         food: { totals: { kcal: 1260, protein: 96, carbs: 140, fat: 38 }, targets: { kcal: 2860, protein: 222 }, entries: 3 },
-        habits: { streak: 2, slipsToday: 0, slipped: [], limits: [{ name: "Scrolling", used: 25, limit: 60, unit: "minutes" }] },
+        habits: { streak: 2, slipsToday: 1, slipped: [], limits: [], list: [
+          { id: "junk", name: "Junk food", icon: "junk", unit: "times", limit: 0, auto: "junk", used: 0, count: 0, slipped: false, clean: true, streak: 4, undo: null },
+          { id: "scroll", name: "Scrolling", icon: "phone", unit: "minutes", limit: 60, auto: null, phone: true, used: 25, count: 1, slipped: false, clean: false, streak: 2, undo: "demo-1" },
+          { id: "games", name: "Games during work", icon: "game", unit: "minutes", limit: 0, auto: null, used: 0, count: 0, slipped: false, clean: false, streak: 9, undo: null },
+          { id: "gym", name: "Skipped the gym", icon: "gym", unit: "times", limit: 0, auto: "gym", used: 0, count: 0, slipped: false, clean: false, streak: 2, undo: null },
+          { id: "sleep", name: "Slept in", icon: "sleep", unit: "times", limit: 0, auto: null, used: 0, count: 0, slipped: false, clean: true, streak: 2, undo: null }] },
         checklist: null, feedback: { open: 1, fixedRecently: 2 } });
     }
 
@@ -7064,7 +7135,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 757f445 \u00b7 built 2026-11-30 07:50";
+    const APP_VERSION = "phone 106cd47 \u00b7 built 2026-11-30 07:58";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
