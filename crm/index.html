@@ -998,6 +998,37 @@ body.dragging, body.dragging * { cursor: grabbing !important; -webkit-user-selec
 .cpy:hover { color: var(--acc); border-color: var(--acc); }
 .cpy i, .cpy svg { width: 15px; height: 15px; }
 
+/* Books: smarter sorting (2026-11-30) — why each suggestion, evidence, payee groups, the "Let Jarvis sort" steps */
+.sugwhy { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; color: var(--ink3); line-height: 1.35; }
+.confdot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 0 3px rgba(251,113,133,.15); }
+.confdot.mid { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.15); }
+.confdot.hi { background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.15); }
+.ev { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--ink2); }
+.ev svg { width: 13px; height: 13px; flex: none; opacity: .8; }
+.pgroups { padding: 4px 0; }
+.pg { display: flex; gap: 14px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+.pg:first-child { border-top: 0; }
+.pgmain { flex: 1; min-width: 0; }
+.pgmain .t1 { font-weight: 600; } .pgmain .cnt { color: var(--ink3); font-weight: 500; margin-left: 4px; }
+.pgmain .t2 { font-size: 12.5px; color: var(--ink3); margin-top: 2px; }
+.pgact { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+.pgact .catsel { width: 170px; min-height: 30px; height: 30px; padding: 0 8px; font-size: 12.5px; }
+.check.sm { font-size: 12.5px; gap: 6px; }
+.rtext { margin-top: 6px; } .rtext summary { cursor: pointer; color: var(--ink3); font-size: 12px; }
+.rtext[open] { white-space: pre-wrap; font-size: 12px; color: var(--ink2); max-height: 220px; overflow: auto; }
+.jsteps { display: grid; gap: 12px; margin: 4px 0 8px; }
+.jstep { display: flex; gap: 12px; align-items: flex-start; }
+.jsdot { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; border: 2px solid var(--line); }
+.jstep.run .jsdot { border-color: var(--acc, #8b8cff); border-top-color: transparent; animation: jsspin .8s linear infinite; }
+.jstep.ok .jsdot { background: #34d399; border-color: #34d399; }
+.jstep.bad .jsdot { background: #fb7185; border-color: #fb7185; }
+@keyframes jsspin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+  .pg { flex-direction: column; align-items: stretch; }
+  .pgact { max-width: none; justify-content: flex-start; }
+  .pgact .catsel { width: 100%; }
+}
+
 </style>
 </head>
 <body>
@@ -2365,23 +2396,153 @@ function ruleMatches(r, t) {
   const hay = lc(t.name) + " " + lc(t.merchant);
   return hay.includes(lc(r.text).trim());
 }
-function suggest(t, rules, cats) {
-  for (const r of rules || []) if (ruleMatches(r, t) && cats.some((c) => c.id === r.category)) return { category: r.category, why: "rule", rule: r.id };
+// Sorting in layers (2026-11-30, Ben: "the auto sort on QuickBooks is really bad"). Each suggestion says how sure it is
+// (conf 0-1) and why (reason, shown under it). ctx (from context()) adds what only the whole book knows: transfer pairs,
+// CRM payments and Ben's own past choices. Without ctx (the server filing new rows) only rules count as "rule".
+//   1 his rule  2 the other half of a transfer  3 a CRM payment  4 how he filed this payee before
+//   5 Jarvis's own read (all of the evidence, incl. receipts / Venmo notes)  6 the card's merchant code  7 the bank's category
+const CONF_OF = { VERY_HIGH: 0.75, HIGH: 0.65, MEDIUM: 0.5, LOW: 0.35 };
+function fits(c, t, bc = "") {
+  if (!c) return false;
+  if (c.type === "income" && !(t.amount > 0)) return false;          // a guess must fit the direction
+  if (c.type === "expense" && t.amount > 0 && !/REFUND/.test(bc)) return false;
+  return true;
+}
+function suggest(t, rules, cats, ctx) {
+  for (const r of rules || []) if (ruleMatches(r, t) && cats.some((c) => c.id === r.category)) return { category: r.category, why: "rule", rule: r.id, conf: 1, reason: `Your rule: "${r.text}"` };
+  const cat = (id) => cats.find((x) => x.id === id);
   const bc = String(t.bank_category || "");
-  for (const [pre, cat] of BANK_MAP) if (bc.startsWith(pre)) {
-    const c = cats.find((x) => x.id === cat);
-    if (!c) break;
-    if (c.type === "income" && !(t.amount > 0)) break;            // the bank's guess must fit the direction
-    if (c.type === "expense" && t.amount > 0 && !/REFUND/.test(bc)) break;
-    return { category: cat, why: "bank" };
+  if (ctx) {
+    const pair = ctx.pairs && ctx.pairs.get(t.id);
+    if (pair) {
+      const card = /CREDIT_CARD/.test(bc + " " + (pair.bank_category || "")) || /credit card|card payment/i.test((t.name || "") + " " + (pair.name || ""));
+      const id = card && cat("tr_card") ? "tr_card" : "tr_transfer";
+      if (cat(id)) return { category: id, why: "pair", conf: 0.97, reason: `Same ${usd2(Math.abs(t.amount))} ${t.amount < 0 ? "into" : "out of"} ${pair.account || "your other account"} on ${shortDate(pair.date)}` };
+    }
+    if (ctx.payments && t.amount > 0 && !t.match) {
+      const m = paymentMatches(t, ctx.payments, ctx.taken || new Set());
+      if (m.length === 1 && fits(cat("inc_service"), t)) return { category: "inc_service", why: "crm", conf: 0.93, reason: `Same amount as ${m[0].who || "a CRM payment"}${m[0].number ? " paid on #" + m[0].number : ""}` };
+    }
+    const k = ctx.learned && ctx.learned.get(payeeKey(t) + (t.amount > 0 ? "+" : "-"));
+    if (k && fits(cat(k.category), t, bc)) return { category: k.category, why: "learned", conf: k.n >= 3 ? 0.9 : 0.8, reason: `You filed ${k.n === k.total ? (k.total === 1 ? "the other one" : "all " + k.total) : k.n + " of " + k.total} like this as ${cat(k.category).name}` };
+  }
+  if (t.ai && t.ai.category && fits(cat(t.ai.category), t, "REFUND")) return { category: t.ai.category, why: "ai", conf: Math.max(0, Math.min(1, +t.ai.confidence || 0.5)), reason: t.ai.reason || "Jarvis's read" };
+  const sig = signalsOf(t);
+  if (sig.mcc && sig.mccCat && fits(cat(sig.mccCat), t, bc)) return { category: sig.mccCat, why: "card", conf: 0.75, reason: `Card code ${sig.mcc}: ${sig.mccName}` };
+  for (const [pre, id] of BANK_MAP) if (bc.startsWith(pre)) {
+    const c = cat(id);
+    if (!c || !fits(c, t, bc)) break;
+    const conf = CONF_OF[(t.info || {}).conf] ?? 0.55;
+    if (c.type === "transfer" && ctx && ctx.pairs && !ctx.pairs.get(t.id))   // a transfer with no other half in these accounts
+      return { category: id, why: "bank", conf: 0.4, reason: "The bank calls it a transfer, but the other half isn't in your business accounts (to or from personal? then Owner)" };
+    return { category: id, why: "bank", conf, reason: `The bank says: ${bankLabel(bc)}` };
   }
   return null;
 }
+const usd2 = (n) => "$" + (+n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const shortDate = (d) => { try { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }); } catch { return d; } };
+const PRIMARIES = ["GOVERNMENT_AND_NON_PROFIT", "RENT_AND_UTILITIES", "GENERAL_MERCHANDISE", "GENERAL_SERVICES", "HOME_IMPROVEMENT", "FOOD_AND_DRINK", "LOAN_PAYMENTS",
+  "PERSONAL_CARE", "TRANSFER_OUT", "TRANSFER_IN", "TRANSPORTATION", "ENTERTAINMENT", "BANK_FEES", "MEDICAL", "INCOME", "TRAVEL"];
+const bankLabel = (bc) => { const p = PRIMARIES.find((x) => bc.startsWith(x + "_")); return lc((p ? bc.slice(p.length + 1) : bc).replace(/_/g, " ")) || "no category"; };
+
+// ------------------------------------------------------------------ what a transaction says about itself
+// Card-network merchant codes (MCC). Mountain America writes them into card purchases: "Credit Card Purch Fini Pizza
+// Utah City 5812". [what it is, a category for a window-washing business or null when it could be anything].
+const MCC = {
+  "1520": ["Contractor", "exp_repairs"], "1711": ["Plumbing / HVAC contractor", "exp_repairs"], "1731": ["Electrician", "exp_repairs"], "1799": ["Trade contractor", "exp_contract"],
+  "2741": ["Printing", "exp_ads"], "4111": ["Transit", "exp_travel"], "4121": ["Taxi / rideshare", "exp_travel"], "4214": ["Freight", "exp_shipping"], "4215": ["Courier", "exp_shipping"],
+  "4511": ["Airline", "exp_travel"], "4722": ["Travel agency", "exp_travel"], "4784": ["Tolls", "exp_vehicle"], "4812": ["Phone equipment", "exp_phone"], "4814": ["Phone service", "exp_phone"],
+  "4816": ["Online services", "exp_software"], "4899": ["Cable / streaming", null], "4900": ["Utilities", "exp_utilities"], "5039": ["Building materials", "exp_supplies"],
+  "5045": ["Computers", "exp_equipment"], "5065": ["Electrical parts", "exp_supplies"], "5072": ["Hardware", "exp_supplies"], "5085": ["Industrial supplies", "exp_supplies"],
+  "5111": ["Office supplies", "exp_software"], "5169": ["Chemicals", "exp_supplies"], "5200": ["Home supply store", "exp_supplies"], "5211": ["Building materials", "exp_supplies"],
+  "5251": ["Hardware store", "exp_supplies"], "5261": ["Garden store", "exp_supplies"], "5300": ["Wholesale club", null], "5310": ["Discount store", null], "5311": ["Department store", null],
+  "5331": ["Variety store", null], "5399": ["General store", null], "5411": ["Grocery store", "own_draw"], "5499": ["Convenience store", null], "5511": ["Car dealer", "exp_vehicle"],
+  "5531": ["Auto parts", "exp_vehicle"], "5532": ["Tires", "exp_vehicle"], "5533": ["Auto parts", "exp_vehicle"], "5541": ["Gas station", "exp_vehicle"], "5542": ["Fuel pump", "exp_vehicle"],
+  "5651": ["Clothing", null], "5661": ["Shoes", null], "5699": ["Apparel", null], "5712": ["Furniture", null], "5732": ["Electronics", "exp_equipment"], "5734": ["Software", "exp_software"],
+  "5812": ["Restaurant", "exp_meals"], "5813": ["Bar", "own_draw"], "5814": ["Fast food", "exp_meals"], "5815": ["Digital media", null], "5816": ["Games", "own_draw"], "5817": ["Apps", "exp_software"],
+  "5818": ["Digital goods / subscriptions", "exp_software"], "5912": ["Pharmacy", "own_draw"], "5941": ["Sporting goods", null], "5942": ["Books", "exp_education"], "5943": ["Office supplies", "exp_software"],
+  "5964": ["Catalog / online", null], "5965": ["Mail order", null], "5968": ["Subscriptions", "exp_software"], "5969": ["Direct marketing", null], "5999": ["Retail", null],
+  "6300": ["Insurance", "exp_insurance"], "6513": ["Rent", "exp_rent"], "7011": ["Hotel", "exp_travel"], "7210": ["Cleaning service", null], "7311": ["Advertising", "exp_ads"],
+  "7333": ["Graphic design", "exp_ads"], "7338": ["Copy / print shop", "exp_ads"], "7349": ["Cleaning / maintenance", "exp_contract"], "7372": ["Software / IT", "exp_software"],
+  "7375": ["Information services", "exp_software"], "7379": ["Computer services", "exp_software"], "7392": ["Consulting", "exp_professional"], "7399": ["Business services", "exp_other"],
+  "7512": ["Car rental", "exp_travel"], "7523": ["Parking", "exp_vehicle"], "7531": ["Auto body", "exp_vehicle"], "7538": ["Auto service", "exp_vehicle"], "7542": ["Car wash", "exp_vehicle"],
+  "7549": ["Towing", "exp_vehicle"], "7832": ["Movies", "own_draw"], "7922": ["Tickets", "own_draw"], "7941": ["Sports", "own_draw"], "7991": ["Attraction", "own_draw"], "7997": ["Club / gym", "own_draw"],
+  "7999": ["Recreation", "own_draw"], "8011": ["Doctor", "own_draw"], "8021": ["Dentist", "own_draw"], "8062": ["Hospital", "own_draw"], "8099": ["Health", "own_draw"],
+  "8111": ["Lawyer", "exp_professional"], "8220": ["College", "exp_education"], "8299": ["Training / school", "exp_education"], "8398": ["Charity", "own_draw"], "8641": ["Association", "exp_other"],
+  "8661": ["Church", "own_draw"], "8699": ["Membership", "exp_other"], "8931": ["Accounting", "exp_professional"], "8999": ["Professional services", "exp_professional"],
+  "9211": ["Court costs", "exp_taxes"], "9222": ["Fines", "own_draw"], "9311": ["Tax payment", "exp_taxes"], "9399": ["Government", "exp_taxes"], "9402": ["Postage", "exp_shipping"],
+};
+/** What can be read out of a transaction's own text: the card code (MCC), which card, and the bank's details (info). */
+function signalsOf(t) {
+  const text = String((t.info && t.info.original) || t.name || "");
+  const out = {};
+  const m = text.match(/\bPurch(?:ase)?\b\s+(.+?)\s(\d{4})(?=\s|$)/i);
+  if (m && +m[2] >= 742) { out.mcc = m[2]; const x = MCC[m[2]]; out.mccName = x ? x[0] : "card code " + m[2]; out.mccCat = x ? x[1] : null; }
+  const c = text.match(/\bCc\s*\*+(\d{4})/i); if (c) out.card = c[1];
+  return out;
+}
+/** A payee's key: the cleaned merchant, else the first words of the description. */
+const payeeKey = (t) => lc(t.merchant || ruleTextFor(t)).replace(/[^a-z0-9]+/g, " ").trim();
+const looksLikeMove = (t) => /^(TRANSFER_IN_ACCOUNT_TRANSFER|TRANSFER_OUT_ACCOUNT_TRANSFER|LOAN_PAYMENTS_CREDIT_CARD_PAYMENT|TRANSFER_IN_TRANSFER_IN_FROM_APPS|TRANSFER_OUT_TRANSFER_OUT_TO_APPS)/.test(t.bank_category || "")
+  || /transfer|payment received|credit card payment|\b(from|to) share\b/i.test((t.name || "") + " " + (t.merchant || ""));
+/** Money moved between Ben's own accounts: the same amount out of one and into another within 4 days. id -> the other row. */
+function transferPairs(tx) {
+  const out = new Map(), neg = new Map();
+  for (const t of tx) if (t.amount < 0 && t.status !== "excluded") { const k = Math.round(-t.amount * 100); (neg.get(k) || neg.set(k, []).get(k)).push(t); }
+  const pos = tx.filter((t) => t.amount > 0 && t.status !== "excluded").sort((a, b) => (a.date < b.date ? -1 : 1));
+  for (const t of pos) {
+    let best = null, bestD = 99;
+    for (const o of neg.get(Math.round(t.amount * 100)) || []) {
+      if (out.has(o.id) || o.account_id === t.account_id || !(looksLikeMove(t) || looksLikeMove(o))) continue;
+      const d = Math.abs(dayDiff(o.date, t.date));
+      if (d <= 4 && d < bestD) { best = o; bestD = d; }
+    }
+    if (best) { out.set(t.id, best); out.set(best.id, t); }
+  }
+  return out;
+}
+/** How Ben filed each payee before (done rows), per direction: payee+sign -> {category, n, total} when he's consistent. */
+function learnedFrom(tx) {
+  const by = new Map();
+  for (const t of tx) if (t.status === "done" && t.category && !t.match) {
+    const k = payeeKey(t) + (t.amount > 0 ? "+" : "-"); if (k.length < 3) continue;
+    const m = by.get(k) || by.set(k, new Map()).get(k); m.set(t.category, (m.get(t.category) || 0) + 1);
+  }
+  const out = new Map();
+  for (const [k, m] of by) {
+    const total = [...m.values()].reduce((a, b) => a + b, 0), [category, n] = [...m].sort((a, b) => b[1] - a[1])[0];
+    if (n / total >= 0.8) out.set(k, { category, n, total });
+  }
+  return out;
+}
+/** Everything suggest() needs from the whole book. */
+function context(tx, payments) {
+  return { pairs: transferPairs(tx), learned: learnedFrom(tx), payments: payments || [], taken: new Set(tx.map((t) => t.match).filter(Boolean)) };
+}
+/** Review rows grouped by payee (biggest first): {key, name, rows, total, sug (most common suggestion), agree (how many share it)}. */
+function payeeGroups(rows, rules, cats, ctx) {
+  const by = new Map();
+  for (const t of rows) {
+    const k = payeeKey(t) + (t.amount > 0 ? "+" : "-");
+    const g = by.get(k) || by.set(k, { key: k, name: t.merchant || ruleTextFor(t) || "(no description)", rows: [], total: 0, sugs: new Map(), dir: t.amount > 0 ? "in" : "out" }).get(k);
+    g.rows.push(t); g.total += t.amount;
+    const s = suggest(t, rules, cats, ctx);
+    if (s) { const x = g.sugs.get(s.category) || g.sugs.set(s.category, { s, n: 0, conf: 0 }).get(s.category); x.n++; x.conf += s.conf; }
+  }
+  return [...by.values()].map((g) => {
+    const top = [...g.sugs.values()].sort((a, b) => b.n - a.n)[0];
+    return { ...g, sug: top ? { ...top.s, conf: top.conf / top.n } : null, agree: top ? top.n : 0 };
+  }).sort((a, b) => b.rows.length - a.rows.length || Math.abs(b.total) - Math.abs(a.total));
+}
+
 /** A short name for a merchant, used as the default text of a new rule. */
 function ruleTextFor(t) {
   const m = String(t.merchant || "").trim();
   if (m) return m;
-  return String(t.name || "").replace(/\d{3,}|#\S+|\*\S*/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 3).join(" ");
+  // the store out of a card line: "Cc ****0500: Credit Card Purch Fini Pizza Utah City 5812" -> "Fini Pizza Utah"
+  const n = String(t.name || "").replace(/^Cc\s*\*+\d{4}:\s*/i, "").replace(/^(credit|debit)\s+card\s+purch(ase)?\s+|^(pos\s+)?purchase\s+/i, "")
+    .replace(/\s\d{4}(\s.*)?$/, "").replace(/^home banking\s+(withdrawal|deposit)\s+/i, "");
+  return n.replace(/\b\d{3,}\b|#\S+|\*\S*/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 3).join(" ").replace(/[\s\-:,.]+$/, "");
 }
 
 // ------------------------------------------------------------------ matching deposits to CRM payments
@@ -2509,7 +2670,7 @@ function hash(s) {   // two 32-bit FNV-1a passes -> 16 hex characters
 }
 const csvCell = (v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 
-return { DEFAULT_CATEGORIES, TYPE_NAMES, categories, lc, ruleMatches, suggest, ruleTextFor, paymentMatches, profitLoss, parseCSV, guessColumns, parseDate, parseMoney, csvEntries, parseOFX, uploadIds, csvCell };
+return { DEFAULT_CATEGORIES, TYPE_NAMES, categories, lc, ruleMatches, suggest, MCC, signalsOf, payeeKey, transferPairs, learnedFrom, context, payeeGroups, ruleTextFor, paymentMatches, profitLoss, parseCSV, guessColumns, parseDate, parseMoney, csvEntries, parseOFX, uploadIds, csvCell };
  })();   // Books: categories, suggestions, profit and loss, bank files
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Denver";
@@ -5407,6 +5568,7 @@ function bkIndex() {
   const cats = BK.categories, byId = new Map(cats.map((c) => [c.id, c]));
   const taken = new Set(BK.tx.map((t) => t.match).filter(Boolean));
   BKI = { cats, byId, taken, review: BK.tx.filter((t) => t.status === "review").length };
+  BKI.ctx = B.context(BK.tx, BK.payments || []);   // transfer pairs, CRM payments, Ben's own past choices (books_calc.js)
   BK.tx.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? -1 : 1)));
   const badge = $('[data-count="books"]');
   if (badge) { badge.hidden = !BKI.review; badge.textContent = BKI.review; badge.className = "badge warn"; }
@@ -5451,11 +5613,14 @@ function viewBooks(v, r) {
     const [from, to] = r.q.get("from") ? [r.q.get("from"), r.q.get("to") || TODAY] : periodRange(per);
     const inPeriod = BK.tx.filter((t) => t.date >= from && t.date <= to && (!acct || t.account_id === acct));
     const by = { review: inPeriod.filter((t) => t.status === "review"), done: inPeriod.filter((t) => t.status === "done"), excluded: inPeriod.filter((t) => t.status === "excluded"), all: inPeriod };
-    let list = by[f] || by.review;
+    by.unsure = by.review.filter((t) => { const s2 = B.suggest(t, BK.rules, BKI.cats, BKI.ctx); return !s2 || s2.conf < 0.6; });
+    let groups = B.payeeGroups(q ? by.review.filter((t) => (lc(t.name) + " " + lc(t.merchant)).includes(q)) : by.review, BK.rules, BKI.cats, BKI.ctx);
+    by.payee = groups;
+    let list = f === "payee" ? [] : (by[f] || by.review);
     if (cat) list = list.filter((t) => t.category === cat);
     if (q) list = list.filter((t) => (lc(t.name) + " " + lc(t.merchant) + " " + lc(t.note) + " " + catName(t.category).toLowerCase() + " " + Math.abs(t.amount).toFixed(2)).includes(q));
     // money in / out leave out moves between Ben's own accounts and card payments (filed or suggested as transfers)
-    const isMove = (t) => { const c = t.category || (B.suggest(t, BK.rules, BKI.cats) || {}).category; return (BKI.byId.get(c) || {}).type === "transfer"; };
+    const isMove = (t) => { const c = t.category || (B.suggest(t, BK.rules, BKI.cats, BKI.ctx) || {}).category; return (BKI.byId.get(c) || {}).type === "transfer"; };
     const real = inPeriod.filter((t) => t.status !== "excluded" && !isMove(t));
     const moneyIn = real.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
     const moneyOut = real.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
@@ -5465,7 +5630,8 @@ function viewBooks(v, r) {
     const shown = list.slice(0, bkShow);
     v.innerHTML = `<div class="wrap">
       <div class="pagehead"><div><h2>Transactions</h2><div class="sub">Business bank${BK.accounts.some((a) => !a.linked) ? " and uploads" : ""} · ${lastSync ? "bank synced " + ago2(lastSync) : "bank not synced yet"}</div></div><div class="spacer"></div>
-        <button class="btn" id="bkSync">${ic("sync")}Sync bank</button><button class="btn" id="bkRules">${ic("wand")}Rules</button><button class="btn" id="bkAdd">${ic("plus")}Add</button><a class="btn primary" href="#/banking">${ic("upload")}Upload a file</a></div>
+        <button class="btn" id="bkSync">${ic("sync")}Sync bank</button><button class="btn" id="bkRules">${ic("wand")}Rules</button><button class="btn" id="bkAdd">${ic("plus")}Add</button><a class="btn" href="#/banking">${ic("upload")}Upload a file</a>
+        <button class="btn primary" id="bkSort">${ic("wand")}Let Jarvis sort</button></div>
       ${BK.synced && BK.synced.error ? `<div class="note" style="border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.08)">${ic("x")}<span>The bank sync had a problem: ${esc(BK.synced.error)}</span></div>` : ""}
       <div class="totals">
         <div class="tot main"><small>For review</small><b>${by.review.length}</b></div>
@@ -5474,20 +5640,21 @@ function viewBooks(v, r) {
         <div class="tot"><small>Categorised</small><b>${inPeriod.length ? Math.round(by.done.length / Math.max(1, inPeriod.length - by.excluded.length) * 100) : 0}%</b></div>
       </div>
       <div class="toolbar">
-        <div class="chips">${[["review", "For review"], ["done", "Categorised"], ["excluded", "Excluded"], ["all", "All"]].map(([k, l]) =>
+        <div class="chips">${[["review", "For review"], ["payee", "By payee"], ["unsure", "Unsure"], ["done", "Categorised"], ["excluded", "Excluded"], ["all", "All"]].map(([k, l]) =>
           `<button class="chip ${k === f ? "on" : ""}" data-go="${qs({ f: k })}">${l} <span class="n">${by[k].length}</span></button>`).join("")}</div>
         <div class="spacer"></div>
         <select class="inp sm" id="bkPer">${PERIODS.map(([k, l]) => `<option value="${k}" ${k === per && !r.q.get("from") ? "selected" : ""}>${l}</option>`).join("")}${r.q.get("from") ? `<option selected>${X.niceDate(from, { weekday: false })} – ${X.niceDate(to, { weekday: false })}</option>` : ""}</select>
         <select class="inp sm" id="bkAcct"><option value="">All accounts</option>${BK.accounts.map((a) => `<option value="${esc(a.id)}" ${a.id === acct ? "selected" : ""}>${esc(a.name)}${a.mask ? " ••" + esc(a.mask) : ""}</option>`).join("")}</select>
         <input class="search2" id="bkQ" placeholder="Search description, amount, note" value="${esc(r.q.get("q") || "")}">
       </div>
-      ${f === "review" && list.some((t) => B.suggest(t, BK.rules, BKI.cats)) ? `<div class="row" style="margin-bottom:12px"><button class="btn sm good" id="bkAcceptAll">${ic("check")}Accept all ${list.filter((t) => B.suggest(t, BK.rules, BKI.cats)).length} suggestions in this list</button>
+      ${f === "payee" ? payeeView(groups) : ""}
+      ${f === "review" && list.some((t) => B.suggest(t, BK.rules, BKI.cats, BKI.ctx)) ? `<div class="row" style="margin-bottom:12px"><button class="btn sm good" id="bkAcceptAll">${ic("check")}Accept all ${list.filter((t) => B.suggest(t, BK.rules, BKI.cats, BKI.ctx)).length} suggestions in this list</button>
         <span class="small muted">Look them over first: you can change any of them later.</span></div>` : ""}
       ${cat ? `<div class="row" style="margin-bottom:12px"><span class="badge acc">${esc(catName(cat))}</span><a class="small muted" href="#/${qs({ cat: "" })}">clear</a></div>` : ""}
       <div class="bulk ${bkSel.size ? "on" : ""}" id="bkBulk"><b id="bkN">${bkSel.size} selected</b>
         <button class="btn sm" data-bulk="accept">${ic("check")}Accept suggestions</button>${catSelect("", 'id="bkBulkCat"')}<button class="btn sm" data-bulk="exclude">${ic("eyeoff")}Exclude</button>
         ${f !== "review" ? `<button class="btn sm" data-bulk="review">Back to review</button>` : ""}<button class="btn sm ghost" data-bulk="clear">Clear</button></div>
-      <div class="card" style="padding:6px 8px">${shown.length ? `<div class="tablewrap" style="margin:0"><table class="t bk cards"><thead><tr><th style="width:34px"><span class="check box"><input type="checkbox" id="bkAll" aria-label="Select all"></span></th><th>Date</th><th>Description</th><th>Category</th><th class="n">Amount</th></tr></thead><tbody>
+      <div class="card" style="padding:6px 8px" ${f === "payee" ? "hidden" : ""}>${shown.length ? `<div class="tablewrap" style="margin:0"><table class="t bk cards"><thead><tr><th style="width:34px"><span class="check box"><input type="checkbox" id="bkAll" aria-label="Select all"></span></th><th>Date</th><th>Description</th><th>Category</th><th class="n">Amount</th></tr></thead><tbody>
         ${shown.map((t) => bkRow(t)).join("")}</tbody></table></div>
         ${list.length > shown.length ? `<div class="row" style="justify-content:center;padding:12px"><button class="btn" id="bkMore">Show more (${list.length - shown.length} left)</button></div>` : ""}`
         : emptyBox(f === "review" ? "check" : "bank", f === "review" ? "Nothing waiting for review" : "No transactions here", f === "review" ? "Every transaction in this period has a category." : "")}</div>
@@ -5498,11 +5665,12 @@ function viewBooks(v, r) {
     $("#bkQ", v).onkeydown = (e) => { if (e.key === "Enter") go2({ q: e.target.value }); };
     $("#bkSync", v).onclick = (e) => busy(e.currentTarget, async () => { toast("Asking the bank for new transactions…"); await loadBooks("force"); toast(BK.synced && BK.synced.added ? `${BK.synced.added} new transactions.` : "Up to date."); render(); });
     $("#bkRules", v).onclick = () => rulesSheet();
+    $("#bkSort", v).onclick = () => jarvisSort();
     $("#bkAdd", v).onclick = () => manualSheet();
     if ($("#bkMore", v)) $("#bkMore", v).onclick = () => { bkShow += 300; render(); };
     if ($("#bkAcceptAll", v)) $("#bkAcceptAll", v).onclick = (e) => {
       const groups = new Map();
-      for (const t of list) { const s2 = B.suggest(t, BK.rules, BKI.cats); if (s2) (groups.get(s2.category) || groups.set(s2.category, []).get(s2.category)).push(t.id); }
+      for (const t of list) { const s2 = B.suggest(t, BK.rules, BKI.cats, BKI.ctx); if (s2) (groups.get(s2.category) || groups.set(s2.category, []).get(s2.category)).push(t.id); }
       const n = [...groups.values()].reduce((a2, g) => a2 + g.length, 0);
       const NL = String.fromCharCode(10);
       if (!confirm(`File ${n} transactions under their suggested categories?` + NL + NL + [...groups].sort((a2, b2) => b2[1].length - a2[1].length).map(([c, g]) => `${g.length} × ${catName(c)}`).join(NL))) return;
@@ -5511,10 +5679,15 @@ function viewBooks(v, r) {
     if ($("#bkAll", v)) $("#bkAll", v).onchange = (e) => { for (const t of shown) e.target.checked ? bkSel.add(t.id) : bkSel.delete(t.id); render(); };
     v.addEventListener("change", (e) => {
       const sel = e.target.closest("[data-sel]"); if (sel) { sel.checked ? bkSel.add(sel.dataset.sel) : bkSel.delete(sel.dataset.sel); $("#bkN", v).textContent = bkSel.size + " selected"; $("#bkBulk", v).classList.toggle("on", bkSel.size > 0); return; }
+      const pc = e.target.closest("[data-pgcat]");
+      if (pc && pc.value) { const g = groups[+pc.dataset.pgcat]; return fileGroup(g, g.rows.map((t) => t.id), pc.value, $(`[data-pgrule="${pc.dataset.pgcat}"]`, v)); }
       const cs = e.target.closest("[data-setcat]"); if (cs && cs.value) return bkPatch([cs.dataset.setcat], { category: cs.value, status: "done" }, `Filed under ${catName(cs.value)}.`);
       if (e.target.id === "bkBulkCat" && e.target.value) return bkPatch([...bkSel], { category: e.target.value, status: "done" }, `${bkSel.size} filed under ${catName(e.target.value)}.`, true);
     });
     v.addEventListener("click", (e) => {
+      const pok = e.target.closest("[data-pgok]");
+      if (pok) { const g = groups[+pok.dataset.pgok]; const ids = g.rows.filter((t) => (B.suggest(t, BK.rules, BKI.cats, BKI.ctx) || {}).category === g.sug.category).map((t) => t.id);
+        return busy(pok, () => fileGroup(g, ids, g.sug.category, $(`[data-pgrule="${pok.dataset.pgok}"]`, v))); }
       const acc = e.target.closest("[data-accept]"); if (acc) { e.stopPropagation(); const [id, c] = acc.dataset.accept.split("|"); return bkPatch([id], { category: c, status: "done" }, `Filed under ${catName(c)}.`); }
       const mt = e.target.closest("[data-match]"); if (mt) { e.stopPropagation(); const [id, pid] = mt.dataset.match.split("|"); return bkPatch([id], { match: pid, category: "inc_service", status: "done" }, "Matched to the CRM payment."); }
       const bk = e.target.closest("[data-bulk]");
@@ -5525,7 +5698,7 @@ function viewBooks(v, r) {
         if (bk.dataset.bulk === "review") return bkPatch(ids, { status: "review" }, `${ids.length} back to review.`, true);
         if (bk.dataset.bulk === "accept") {
           const groups = new Map();
-          for (const id of ids) { const t = BK.tx.find((x) => x.id === id); const s2 = t && (t.category ? { category: t.category } : B.suggest(t, BK.rules, BKI.cats)); if (s2) (groups.get(s2.category) || groups.set(s2.category, []).get(s2.category)).push(id); }
+          for (const id of ids) { const t = BK.tx.find((x) => x.id === id); const s2 = t && (t.category ? { category: t.category } : B.suggest(t, BK.rules, BKI.cats, BKI.ctx)); if (s2) (groups.get(s2.category) || groups.set(s2.category, []).get(s2.category)).push(id); }
           if (!groups.size) return toast("None of those have a suggestion yet. Pick a category instead.", true);
           return busy(bk, async () => { let n = 0; for (const [c, g] of groups) { await bkPatch(g, { category: c, status: "done" }, null, true, true); n += g.length; } bkSel.clear(); toast(`${n} accepted.`); render(); });
         }
@@ -5538,18 +5711,86 @@ function viewBooks(v, r) {
 }
 const lc = (s) => String(s || "").toLowerCase();
 function ago2(iso) { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; }
+// ---- smarter sorting (2026-11-30, Ben: "the auto sort on QuickBooks is really bad"): reasons, evidence, payee groups
+const confDot = (c) => `<i class="confdot ${c >= 0.8 ? "hi" : c >= 0.6 ? "mid" : "lo"}" title="${c >= 0.8 ? "Sure" : c >= 0.6 ? "Fairly sure" : "Not sure"}"></i>`;
+function evidence(t) {
+  const r = t.receipt || {};
+  if (r.kind === "venmo") return `<div class="t2 ev">${ic("msg")}Venmo ${t.amount < 0 ? "to" : "from"} ${esc(r.who || "?")}: “${esc(r.note || "")}”</div>`;
+  if (r.found) return `<div class="t2 ev">${ic("receipt")}${esc(r.from || "Receipt")}: ${esc(r.subject || "")}</div>`;
+  return "";
+}
+function txDetails(t) {
+  const i = t.info || {}, sig = B.signalsOf(t), r = t.receipt || {}, row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+  const conf = { VERY_HIGH: "very sure", HIGH: "sure", MEDIUM: "fairly sure", LOW: "not sure" }[i.conf];
+  return `<dl class="kv">${row("Bank text", esc(t.name || "–"))}${i.original && i.original !== t.name ? row("Original", esc(i.original)) : ""}
+    ${t.bank_category ? row("Bank's guess", esc(t.bank_category.toLowerCase().replace(/_/g, " ")) + (conf ? ` <span class="muted">(${conf})</span>` : "")) : ""}
+    ${row("Card code", sig.mcc ? `${esc(sig.mcc)} · ${esc(sig.mccName)}` : "")}${row("Card", sig.card ? "••" + esc(sig.card) : "")}
+    ${row("Paid", { "in store": "In person", online: "Online", other: "" }[i.channel] ?? "")}${row("Where", esc([i.city, i.region].filter(Boolean).join(", ") + (i.store ? " · store " + i.store : "")))}
+    ${row("Other side", esc((i.parties || []).map((x) => `${x.name} (${String(x.type || "").replace(/_/g, " ")})`).join(", ")))}${row("Website", esc(i.website || ""))}
+    ${row("Check #", esc(i.check || ""))}${row("Payee", esc(i.payee || ""))}${row("Payer", esc(i.payer || ""))}
+    ${r.kind === "venmo" ? row("Venmo note", `${esc(r.who || "")}: “${esc(r.note || "")}”`) : ""}
+    ${r.found && r.kind !== "venmo" ? row("Receipt", `${esc(r.from || "")}: ${esc(r.subject || "")}<details class="rtext"><summary>Show the email text</summary>${esc(r.text || "")}</details>`) : ""}
+    ${t.ai ? row("Jarvis's read", esc(catName(t.ai.category)) + ` <span class="muted">· ${esc(t.ai.reason || "")}</span>`) : ""}
+    ${row("Source", t.source === "bank" ? "Linked bank" : t.source === "upload" ? "Uploaded file" : "Added by hand")}</dl>`;
+}
+function payeeView(groups) {
+  if (!groups.length) return `<div class="card">${emptyBox("check", "Nothing waiting for review", "Every transaction in this period has a category.")}</div>`;
+  return `<div class="note" style="margin-bottom:12px">${ic("wand")}<span>Each payee once, biggest first. Filing a group files all its transactions; tick <b>Always</b> to make a rule, so new ones file themselves.</span></div>
+  <div class="card pgroups">${groups.slice(0, 150).map((g, i) => `<div class="pg">
+    <div class="pgmain"><div class="t1">${esc(g.name)} <span class="cnt">×${g.rows.length}</span></div>
+      <div class="t2">${g.dir === "in" ? "Money in" : "Money out"} · ${X.usd(Math.abs(g.total), true)} · ${X.niceDate(g.rows[g.rows.length - 1].date, { weekday: false })}${g.rows.length > 1 ? " – " + X.niceDate(g.rows[0].date, { weekday: false }) : ""}</div>
+      ${g.sug ? `<div class="sugwhy">${confDot(g.sug.conf)}${esc(g.sug.reason || "")}${g.agree < g.rows.length ? ` · <b>${g.agree} of ${g.rows.length}</b> agree` : ""}</div>` : `<div class="sugwhy">${confDot(0)}No suggestion yet</div>`}</div>
+    <div class="pgact">${g.sug ? `<button class="btn sm good" data-pgok="${i}">${ic("check")}${g.agree === g.rows.length ? (g.rows.length > 1 ? "File all as " : "File as ") : `File ${g.agree} as `}${esc(catName(g.sug.category))}</button>` : ""}
+      ${catSelect("", `data-pgcat="${i}" aria-label="File all under"`)}
+      <label class="check sm" title="Make a rule so new ones file themselves"><input type="checkbox" data-pgrule="${i}" ${g.rows.length >= 3 ? "checked" : ""}>Always</label>
+      <a class="btn sm ghost" href="#/books?f=review&q=${encodeURIComponent(g.name)}">See them</a></div></div>`).join("")}
+    ${groups.length > 150 ? `<div class="small muted" style="padding:10px">${groups.length - 150} smaller payees not shown; file these first.</div>` : ""}</div>`;
+}
+async function fileGroup(g, ids, cat, ruleBox) {
+  if (!ids.length) return;
+  await bkPatch(ids, { category: cat, status: "done" }, null, false, true);
+  if (ruleBox && ruleBox.checked && !BK.rules.some((r) => lc(r.text) === lc(g.name) && r.category === cat)) {
+    BK.rules = (await call("books", "rules", { rules: [...BK.rules, { text: g.name, dir: g.dir, category: cat, auto: true }] })).rules;
+  }
+  toast(`${ids.length} filed under ${catName(cat)}${ruleBox && ruleBox.checked ? ", and new ones will be too" : ""}.`);
+  render();
+}
+// "Let Jarvis sort": 1 the bank's full details (once), 2 receipts in Gmail, 3 Jarvis reads what's still unclear.
+function jarvisSort() {
+  const steps = ["Bank details", "Receipts in your Gmail", "Jarvis reads the rest"];
+  openSheet("Let Jarvis sort", `<div class="small muted" style="margin-bottom:12px">Jarvis gathers everything it can about each transaction, then suggests a category with its reason. Nothing is filed until you accept it.</div>
+    <div class="jsteps">${steps.map((s2, i) => `<div class="jstep" data-js="${i}"><i class="jsdot"></i><div><b>${s2}</b><div class="small muted" data-jsm="${i}">Waiting</div></div></div>`).join("")}</div>
+    <div class="sheetfoot"><div class="spacer"></div><button class="btn primary" id="jsGo" disabled>Working…</button></div>`, async (b) => {
+    const set = (i, text, state) => { $(`[data-jsm="${i}"]`, b).textContent = text; $(`[data-js="${i}"]`, b).className = "jstep " + (state || ""); };
+    const go = $("#jsGo", b);
+    try { set(0, "Reading your bank history with every detail…", "run");
+      if (!BK.signals) { const r = await call("books", "resync", {}); set(0, `Done: ${r.synced ? r.synced.added : 0} new transactions too.`, "ok"); } else set(0, "Already collected.", "ok");
+    } catch (e) { set(0, e.message, "bad"); }
+    try { let n = 0, found = 0; set(1, "Looking…", "run");
+      for (;;) { const r = await call("books", "enrich", { kind: "receipts", limit: 40 }); n += r.done; found += r.found || 0;
+        set(1, `${n} checked, ${found} receipts found${r.left ? `, ${r.left} to go` : ""}`, r.left ? "run" : "ok"); if (!r.left || !r.done) break; }
+    } catch (e) { set(1, e.message, "bad"); }
+    try { let n = 0; set(2, "Reading…", "run");
+      for (;;) { const r = await call("books", "enrich", { kind: "ai", limit: 40 }); n += r.done;
+        set(2, r.left ? `${n} read, ${r.left} to go` : n ? `${n} read.` : "Nothing left that needs it.", r.left ? "run" : "ok"); if (!r.left || !r.done) break; }
+    } catch (e) { set(2, e.message, "bad"); }
+    await loadBooks().catch(() => {});
+    go.disabled = false; go.textContent = "Review by payee";
+    go.onclick = () => { closeSheet(); setTimeout(() => { location.hash = "#/books?f=payee"; }, 150); };   // after the sheet's history step back
+  });
+}
 function bkRow(t) {
-  const sug = t.status === "review" ? B.suggest(t, BK.rules, BKI.cats) : null;
+  const sug = t.status === "review" ? B.suggest(t, BK.rules, BKI.cats, BKI.ctx) : null;
   const matches = t.status === "review" && t.amount > 0 && !t.match ? B.paymentMatches(t, BK.payments, BKI.taken) : [];
   let catCell;
   if (t.status === "excluded") catCell = `<span class="badge">Excluded</span>`;
   else if (t.status === "done") catCell = `<span class="badge ${BKI.byId.get(t.category)?.type === "income" ? "good" : BKI.byId.get(t.category)?.type === "expense" ? "" : "core"}">${esc(catName(t.category))}</span>${t.match ? ` <span class="badge acc">${ic("link")}matched</span>` : ""}`;
   else catCell = `<div class="sugg">${matches.length ? `<button class="btn sm good" data-match="${t.id}|${matches[0].id}">${ic("link")}Match ${esc(matches[0].who || "CRM payment")}${matches[0].number ? " · #" + esc(matches[0].number) : ""}</button>` : ""}
-    ${sug ? `<button class="btn sm" data-accept="${t.id}|${sug.category}" title="${sug.why === "rule" ? "From your rule" : "The bank's guess"}">${ic("check")}${esc(catName(sug.category))}</button>` : ""}
-    ${catSelect("", `data-setcat="${t.id}" aria-label="Category"`)}</div>`;
+    ${sug ? `<button class="btn sm" data-accept="${t.id}|${sug.category}" title="${esc(sug.reason || "")}">${ic("check")}${esc(catName(sug.category))}</button>` : ""}
+    ${catSelect("", `data-setcat="${t.id}" aria-label="Category"`)}</div>${sug ? `<div class="sugwhy">${confDot(sug.conf)}${esc(sug.reason || "")}</div>` : ""}`;
   return `<tr class="click ${bkSel.has(t.id) ? "selrow" : ""}" data-tx="${t.id}"><td><span class="check box"><input type="checkbox" data-sel="${t.id}" ${bkSel.has(t.id) ? "checked" : ""} aria-label="Select"></span></td>
     <td class="nowrap">${X.niceDate(t.date, { weekday: false })}${t.pending ? ' <span class="badge warn">pending</span>' : ""}</td>
-    <td><div class="t1">${esc(t.merchant || t.name || "(no description)")}</div><div class="t2">${t.merchant && t.name ? esc(t.name) + " · " : ""}${esc(t.account || "")}${t.note ? " · " + esc(t.note) : ""}</div></td>
+    <td><div class="t1">${esc(t.merchant || B.ruleTextFor(t) || t.name || "(no description)")}</div><div class="t2">${t.merchant && t.name ? esc(t.name) + " · " : ""}${esc(t.account || "")}${t.note ? " · " + esc(t.note) : ""}</div>${evidence(t)}</td>
     <td>${catCell}</td><td class="n amt2">${amt(t.amount)}</td></tr>`;
 }
 async function bkPatch(ids, patch, msg, clearSel = false, quiet = false) {
@@ -5564,13 +5805,13 @@ async function bkPatch(ids, patch, msg, clearSel = false, quiet = false) {
 }
 function txSheet(t) {
   if (!t) return;
-  const sug = B.suggest(t, BK.rules, BKI.cats), matches = t.amount > 0 ? B.paymentMatches(t, BK.payments, new Set([...BKI.taken].filter((x) => x !== t.match))) : [];
+  const sug = B.suggest(t, BK.rules, BKI.cats, BKI.ctx), matches = t.amount > 0 ? B.paymentMatches(t, BK.payments, new Set([...BKI.taken].filter((x) => x !== t.match))) : [];
   const matched = t.match && BK.payments.find((p2) => p2.id === t.match);
-  openSheet(t.merchant || t.name || "Transaction", `
+  openSheet(t.merchant || B.ruleTextFor(t) || t.name || "Transaction", `
     <div class="totalbox"><div class="big">${amt(t.amount)}</div><div class="small muted">${X.niceDate(t.date, { year: true })} · ${esc(t.account || "")}${t.pending ? " · pending" : ""}</div></div>
-    <dl class="kv"><dt>Bank text</dt><dd>${esc(t.name || "–")}</dd>${t.bank_category ? `<dt>Bank's guess</dt><dd>${esc(t.bank_category.toLowerCase().replace(/_/g, " "))}</dd>` : ""}<dt>Source</dt><dd>${t.source === "bank" ? "Linked bank" : t.source === "upload" ? "Uploaded file" : "Added by hand"}</dd></dl>
+    ${txDetails(t)}
     <label class="f">Category${catSelect(t.category || (sug ? sug.category : ""), 'id="txCat"')}</label>
-    ${sug && !t.category ? `<div class="small muted">Suggested by ${sug.why === "rule" ? "your rule" : "the bank's category"}.</div>` : ""}
+    ${sug && !t.category ? `<div class="sugwhy">${confDot(sug.conf)}Suggested: ${esc(sug.reason || "")}</div>` : ""}
     <label class="f">Note<input id="txNote" value="${esc(t.note || "")}" placeholder="e.g. squeegees and scrubbers for crew 2"></label>
     ${t.amount > 0 ? `<div><div class="lbl">CRM payment</div>${matched ? `<div class="row"><span class="badge acc">${ic("link")}${esc(matched.who)} · invoice #${esc(matched.number)} · ${money(matched.amount)}</span><button class="btn sm ghost" id="txUnmatch">Unmatch</button></div>`
       : matches.length ? matches.map((m) => `<button class="btn sm good" data-m="${m.id}" style="margin:0 6px 6px 0">${ic("link")}${esc(m.who)} · #${esc(m.number)} · ${X.niceDate(m.date, { weekday: false })}</button>`).join("") : '<div class="small muted">No CRM payment with this amount in the 10 days before it.</div>'}</div>` : ""}
@@ -5721,12 +5962,27 @@ function viewBanking(v) {
         ${uploads.length ? `<div class="list" style="margin-top:14px">${uploads.map((a) => `<div class="li" style="cursor:default"><div class="avatar" data-n="${esc(a.name)}">${ic("file")}</div><div class="main"><div class="t">${esc(a.name)}</div>
           <div class="s">${a.count} transactions · ${X.niceDate(a.first, { weekday: false, year: true })} – ${X.niceDate(a.last, { weekday: false, year: true })}</div></div>
           <a class="btn sm" href="#/books?f=all&p=all&a=${encodeURIComponent(a.id)}">View</a><button class="btn sm bad" data-rmup="${esc(a.id)}">${ic("trash")}Remove</button></div>`).join("")}</div>` : ""}</div>
+      <div class="card"><h3>${ic("msg")}Venmo notes <span class="right">what each Venmo payment was for</span></h3>
+        <div class="small muted">Your bank only says "Venmo". In the Venmo app: <b>Me › ⚙ › Statements</b>, pick a month (or a custom range) and download the CSV. Upload it here: each Venmo transaction in the books gets its note and who it was with, so Jarvis can file it (nothing new is added to the books).</div>
+        <div class="row" style="margin-top:10px"><label class="btn">${ic("upload")}Choose a Venmo statement<input type="file" id="bnVenmo" accept=".csv,text/csv" hidden></label><span class="small muted" id="bnVenmoMsg"></span></div></div>
       <div class="card"><h3>${ic("file")}Chart of accounts <span class="right">the categories transactions are filed under</span></h3>
         ${Object.entries(B.TYPE_NAMES).map(([type, labelT]) => `<div class="pgrp">${esc(labelT)}</div><div class="chips">${BKI.cats.filter((c) => c.type === type && !c.hidden).map((c) => `<button class="chip" data-cat="${c.id}">${esc(c.name)}</button>`).join("")}
           <button class="chip addcat" data-newcat="${type}">${ic("plus")}Add</button></div>`).join("")}</div>
     </div>`;
     $("#bnSync", v).onclick = (e) => busy(e.currentTarget, async () => { await loadBooks("force"); toast(BK.synced && BK.synced.added ? `${BK.synced.added} new transactions.` : "Up to date."); render(); });
     $("#bnLink", v).onclick = (e) => busy(e.currentTarget, () => linkBank());
+    $("#bnVenmo", v).onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const msg = $("#bnVenmoMsg", v); msg.textContent = "Reading…";
+      try {
+        const entries = venmoEntries(await f.text());
+        if (!entries.length) throw new Error("That doesn't look like a Venmo statement (no Datetime / Note / Amount columns).");
+        const r2 = await call("books", "venmo", { entries });
+        msg.textContent = `${r2.matched} of ${entries.length} Venmo payments matched a transaction in the books.`;
+        if (r2.matched) { await loadBooks(); toast(`${r2.matched} Venmo notes added. Let Jarvis sort to use them.`); }
+      } catch (x) { msg.textContent = ""; toast(x.message, true); }
+      e.target.value = "";
+    };
     const file = $("#bnFile", v);
     file.onchange = () => { if (file.files[0]) uploadSheet(file.files[0]); file.value = ""; };
     const drop = $("#drop", v);
@@ -5752,6 +6008,23 @@ function catSheet(c, isNew = false) {
       await saveCats(isNew ? [...BK.categories, { ...c, name }] : BK.categories.map((x) => (x.id === c.id ? { ...x, name } : x))); });
     if ($("#ch", b)) $("#ch", b).onclick = (e) => busy(e.currentTarget, async () => { await saveCats(BK.categories.map((x) => (x.id === c.id ? { ...x, hidden: true } : x))); });
   });
+}
+/** A Venmo statement CSV -> [{date, amount (negative = Ben paid), note, who}] (completed payments only). */
+function venmoEntries(text) {
+  const rows = B.parseCSV(text), hi = rows.findIndex((r) => r.some((c) => /^datetime$/i.test(String(c).trim())) && r.some((c) => /^note$/i.test(String(c).trim())));
+  if (hi < 0) return [];
+  const H = rows[hi].map((c) => String(c).trim().toLowerCase()), col = (n) => H.findIndex((h) => h === n || h.startsWith(n));
+  const cD = col("datetime"), cN = col("note"), cF = col("from"), cT = col("to"), cA = col("amount (total)"), cS = col("status"), cTy = col("type");
+  const out = [];
+  for (const r of rows.slice(hi + 1)) {
+    const raw = String(r[cA] || "").trim(); if (!raw || cD < 0 || !/^\d{4}-\d\d-\d\d/.test(String(r[cD] || ""))) continue;
+    if (cS >= 0 && r[cS] && !/complete/i.test(r[cS])) continue;
+    if (cTy >= 0 && /transfer/i.test(r[cTy] || "")) continue;   // cash-outs to the bank have no note worth reading
+    const amount = (/-/.test(raw) ? -1 : 1) * parseFloat(raw.replace(/[^\d.]/g, ""));
+    if (!Number.isFinite(amount) || !amount) continue;
+    out.push({ date: String(r[cD]).slice(0, 10), amount, note: String(r[cN] || "").trim(), who: String((amount < 0 ? r[cT] : r[cF]) || "").trim() });
+  }
+  return out;
 }
 async function uploadSheet(f) {
   const text = await f.text();
@@ -5810,8 +6083,8 @@ async function linkBank() {
 let demoBk = null;
 function demoBooks(route, b) {
   if (!demoBk) {
-    const tx = [], add = (d, amount, name, bc, acct = "d-chk") => { if (d <= TODAY) tx.push({ id: "p-d" + tx.length, source: "bank", account_id: acct, account: acct === "d-chk" ? "Business Checking ••4412" : "Business Visa ••9020",
-      date: d, amount, name, merchant: name.split(" ")[0] === "DEPOSIT" ? null : name.replace(/ #\d+.*/, ""), bank_category: bc, category: null, status: "review", note: null, match: null, pending: false }); };
+    const tx = [], add = (d, amount, name, bc, acct = "d-chk") => { if (d <= TODAY) tx.push({ id: "p-d" + tx.length, source: "bank", account_id: acct, account: acct === "d-chk" ? "Business Checking ••4412" : acct === "d-sav" ? "Money Market ••0050" : "Business Visa ••9020",
+      date: d, amount, name, merchant: /^(DEPOSIT|Cc |Home banking)/.test(name) ? null : name.replace(/ #\d+.*/, ""), bank_category: bc, category: null, status: "review", note: null, match: null, pending: false }); };
     for (let m = 0; m < 11; m++) {
       const d = (day) => X.addMonths(TODAY.slice(0, 4) + "-01-" + String(day).padStart(2, "0"), m);
       add(d(3), 432, "DEPOSIT MOBILE CHECK", "TRANSFER_IN_DEPOSIT"); add(d(12), 980 + m * 40, "DEPOSIT MOBILE CHECK", "TRANSFER_IN_DEPOSIT");
@@ -5820,11 +6093,18 @@ function demoBooks(route, b) {
       add(d(14), -142.5, "PROGRESSIVE INSURANCE", "GENERAL_SERVICES_INSURANCE"); add(d(20), -18.99, "GOOGLE WORKSPACE", "GENERAL_SERVICES_OTHER_GENERAL_SERVICES", "d-visa");
       add(d(22), -500, "TRANSFER TO SAVINGS", "TRANSFER_OUT_ACCOUNT_TRANSFER"); add(d(25), -(23.4 + m), "CHICK-FIL-A #1771", "FOOD_AND_DRINK_FAST_FOOD", "d-visa");
     }
+    add(X.addDays(TODAY, -6), -96.68, "HOME DEPOT #4412 EAGLE MTN", "HOME_IMPROVEMENT_HARDWARE", "d-visa");
+    add(X.addDays(TODAY, -5), -25, "Venmo", "TRANSFER_OUT_TRANSFER_OUT_FROM_APPS");
+    add(X.addDays(TODAY, -4), -69.12, "Cc ****9020: Credit Card Purch Fini Pizza Utah City 5812", "FOOD_AND_DRINK_RESTAURANT", "d-visa");
+    add(X.addDays(TODAY, -3), -1500, "Home banking Withdrawal Transfer to S0020", "TRANSFER_OUT_ACCOUNT_TRANSFER");
+    add(X.addDays(TODAY, -3), 1500, "Home banking Deposit Transfer from S0050", "TRANSFER_IN_ACCOUNT_TRANSFER", "d-sav");
+    tx.forEach((t) => { t.info = { conf: /HOME DEPOT|MAVERIK/.test(t.name) ? "VERY_HIGH" : /Venmo|CHICK/.test(t.name) ? "LOW" : "HIGH", channel: /HOME DEPOT|MAVERIK|CHICK/.test(t.name) ? "in store" : "other" }; t.receipt = null; t.ai = null; });
     tx.forEach((t, i) => { if (t.date < X.addMonths(TODAY, -2) && i % 5) { const s2 = B.suggest(t, [], B.categories()); if (s2) { t.category = s2.category; t.status = "done"; } } });
     const pays = (demoDb || demoData()).payments.map((p2) => ({ ...p2, number: "1201", who: "Demo customer" }));
     demoBk = { tx, categories: B.categories(), rules: [], payments: pays, synced: { added: 0 }, configured: true,
       accounts: [{ id: "d-chk", name: "Business Checking", mask: "4412", kind: "checking", institution: "Demo Credit Union", balance: 8421.33, synced_at: new Date().toISOString(), count: 0, linked: true },
-        { id: "d-visa", name: "Business Visa", mask: "9020", kind: "credit", institution: "Demo Credit Union", balance: 612.4, synced_at: new Date().toISOString(), count: 0, linked: true }] };
+        { id: "d-visa", name: "Business Visa", mask: "9020", kind: "credit", institution: "Demo Credit Union", balance: 612.4, synced_at: new Date().toISOString(), count: 0, linked: true },
+        { id: "d-sav", name: "Money Market", mask: "0050", kind: "savings", institution: "Demo Credit Union", balance: 15000, synced_at: new Date().toISOString(), count: 0, linked: true }] };
     for (const a of demoBk.accounts) a.count = tx.filter((t) => t.account_id === a.id).length;
   }
   const DB = demoBk;
@@ -5840,6 +6120,24 @@ function demoBooks(route, b) {
     return route === "manual" ? { row: last } : { added, skipped: list.length - added };
   }
   if (route === "delete") { DB.tx = DB.tx.filter((t) => !b.ids.includes(t.id)); return { ok: true }; }
+  if (route === "resync") { DB.signals = { at: new Date().toISOString() }; return { synced: { added: 0 } }; }
+  if (route === "enrich" && b.kind === "receipts") {
+    let found = 0;
+    for (const t of DB.tx) if (t.status === "review" && !t.receipt && t.amount < -5) {
+      if (/HOME DEPOT/.test(t.name) && Math.abs(t.amount) === 96.68) { t.receipt = { found: true, from: "The Home Depot", subject: "Your Electronic Receipt", text: "SQUEEGEE RUBBER 18IN 2 @ 12.98 ... 5 GAL BUCKET 3 @ 4.97 ... TOTAL $96.68" }; found++; }
+      else t.receipt = { found: false };
+    }
+    return new Promise((res) => setTimeout(() => res({ done: 30, left: 0, found }), 500));
+  }
+  if (route === "enrich" && b.kind === "ai") {
+    for (const t of DB.tx) if (t.status === "review" && !t.ai) {
+      if (t.receipt && t.receipt.found) t.ai = { category: "exp_supplies", confidence: 0.95, reason: "Home Depot receipt: squeegee rubber, buckets" };
+      else if (/Venmo/.test(t.name)) t.ai = { category: "exp_contract", confidence: 0.45, reason: "Venmo payment, no note: could be help or personal" };
+      else if (/CHICK/.test(t.name)) t.ai = { category: "exp_meals", confidence: 0.55, reason: "Fast food; often personal" };
+    }
+    return new Promise((res) => setTimeout(() => res({ done: 12, left: 0 }), 500));
+  }
+  if (route === "venmo") { let matched = 0; for (const e of b.entries) { const t = DB.tx.find((x) => /Venmo/.test(x.name) && Math.abs(x.amount - e.amount) < 0.005); if (t) { t.receipt = { kind: "venmo", found: true, note: e.note, who: e.who }; t.ai = null; matched++; } } return { matched, of: b.entries.length }; }
   throw new Error("Not in the demo.");
 }
 
