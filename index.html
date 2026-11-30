@@ -1716,6 +1716,28 @@
   #money .dweek i.w { background: #34d399; opacity: 0.85; }
   #money .dallwin { margin-top: 10px; border: 0; border-radius: 12px; padding: 9px 14px; font: inherit; font-weight: 700; color: #0b2a1c; background: #34d399; cursor: pointer; }
   #money .hbsum { flex-wrap: wrap; } #money .hbsum .hbb { margin-left: auto; }
+  /* Dopamine hole: good habits + each habit's time sheet (2026-11-30) */
+  #money .dname.linkish { display: block; background: none; border: 0; padding: 0; font: inherit; font-weight: 800; font-size: 16px; color: #fff; text-align: left; cursor: pointer; }
+  #money .dcard.good .dico { box-shadow: 0 0 0 1px rgba(52,211,153,0.35); }
+  #money .dlim.good .dlimbar i { background: linear-gradient(90deg, #34d399, #6ee7b7); }
+  #msheet .tshead { display: flex; gap: 12px; align-items: center; } #msheet .tshead h2 { margin: 0; } #msheet .tshead .grow { flex: 1; min-width: 0; }
+  #msheet .tsnav { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 6px; } #msheet .tsnav b { font-size: 16px; }
+  #msheet .tssum { display: flex; gap: 10px; margin-bottom: 8px; font-size: 13px; } #msheet .tswin { color: #6ee7b7; } #msheet .tsloss { color: #fb7185; }
+  #msheet .tscal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  #msheet .tswd { text-align: center; font-size: 11px; color: var(--th-ink3, #8fa0c8); padding-bottom: 2px; }
+  #msheet .tsd { aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: #fff; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 0; min-width: 0; }
+  #msheet .tsd b { font-size: 13px; } #msheet .tsd span { font-size: 9.5px; color: rgba(255,255,255,0.8); white-space: nowrap; overflow: hidden; max-width: 100%; }
+  #msheet .tsd.win { background: rgba(52,211,153,0.28); border-color: rgba(52,211,153,0.7); }
+  #msheet .tsd.clean { background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.3); }
+  #msheet .tsd.loss { background: rgba(225,29,72,0.25); border-color: rgba(251,113,133,0.7); }
+  #msheet .tsd.today { border-color: #fcd34d; box-shadow: inset 0 0 0 1px #fcd34d; }
+  #msheet .tsd.off { opacity: 0.3; cursor: default; }
+  #msheet .tskey { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 4px; font-size: 11.5px; color: var(--th-ink3, #8fa0c8); }
+  #msheet .tskey i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  #msheet .tskey i.win { background: rgba(52,211,153,0.7); } #msheet .tskey i.clean { background: rgba(52,211,153,0.3); } #msheet .tskey i.loss { background: rgba(251,113,133,0.8); } #msheet .tskey i.today { box-shadow: inset 0 0 0 1.5px #fcd34d; }
+  #msheet .tsday { padding: 12px; margin: 8px 0; } #msheet .tsday .btns { margin-top: 8px; flex-wrap: wrap; }
+  #money .tdbar.hb.good i { background: linear-gradient(90deg, #34d399, #6ee7b7); }
+  #money .hbrow.good .hbico { box-shadow: 0 0 0 1px rgba(52,211,153,0.4); }
   /* ================================================================ the talk screen, premium (Ben, 2026-11-21)
      Shared by the phone app (index.template.html) and the laptop window (jarvis/ui/static/index.html): build.py puts it in
      the shared CSS. The shared CSS sits in the middle of each page's own styles, so these rules start with "body" to win.
@@ -6607,8 +6629,34 @@ function missedDays(h, today, opts, slipDays) {
 }
 const winOn = (h, day, opts) => !!(opts && opts.checks && (opts.checks[day] || []).includes(h.id));
 
+// ---- good habits (Ben, 2026-11-30: "a section for good habits as well"): kind "good", a daily `target` (times or minutes,
+// default 1 time). A day is a win when he reached the target or ticked it done; any finished day that isn't is a loss
+// (from the habit's start: a good habit has no history to protect). Logs (dopamine_log rows) are progress, not slips.
+const isGood = (h) => h && h.kind === "good";
+const targetOf = (h) => Math.max(1, +h.target || (h.unit === "minutes" ? 30 : 1));
+function goodStats(h, slips, today, opts) {
+  const mine = slips.filter((s) => s.habit === h.id), use = usageByDay(h, mine), target = targetOf(h);
+  const done = (d) => winOn(h, d, opts) || (use[d] || 0) >= target;
+  const start = h.since && h.since <= today ? h.since : today, missed = [];
+  for (let d = start; d < today; d = addDays(d, 1)) if (!done(d)) missed.push(d);
+  const last = missed[missed.length - 1] || null;
+  const streak = last ? Math.max(0, dayDiff(today, last) - (done(today) ? 0 : 1)) : dayDiff(today, start) + (done(today) ? 1 : 0);   // days done in a row
+  let best = streak, run = 0;
+  for (let d = start; d <= today; d = addDays(d, 1)) { run = done(d) ? run + 1 : 0; best = Math.max(best, run); }
+  const wk = weekStart(today), lwk = ago(wk, 7), mo = today.slice(0, 7) + "-01";
+  const doneIn = (from, to) => { let n = 0; for (let d = from < start ? start : from; d <= to; d = addDays(d, 1)) if (done(d)) n++; return n; };
+  const lossIn = (from, to) => missed.filter((d) => d >= from && d <= to).length;
+  const used = (from, to) => Object.entries(use).filter(([d]) => d >= from && d <= to).reduce((a, [, v]) => a + v, 0);
+  const todayUsed = use[today] || 0, winToday = done(today);
+  return { id: h.id, good: true, target, streak, best, winToday, pendingToday: !winToday, todayUsed, todayAmount: todayUsed, left: Math.max(0, target - todayUsed),
+    limit: 0, overToday: false, slippedToday: false, today: 0, slipDays: [], missedDays: missed, overDays: missed, last,
+    week: lossIn(wk, today), lastWeek: lossIn(lwk, ago(wk, 1)), doneWeek: doneIn(wk, today), doneLastWeek: doneIn(lwk, ago(wk, 1)), doneMonth: doneIn(mo, today),
+    month: lossIn(mo, today), weekAmount: used(wk, today), lastWeekAmount: used(lwk, ago(wk, 1)), monthAmount: used(mo, today), monthCost: 0, map: use, isDone: done };
+}
+
 // ---- stats for the screen and for Jarvis
 function habitStats(h, slips, today, opts = {}) {
+  if (isGood(h)) return goodStats(h, slips, today, opts);
   const mine = slips.filter((s) => s.habit === h.id), use = usageByDay(h, mine), lim = hasLimit(h);
   const slipDays = Object.keys(use).filter((d) => isOver(h, use[d])).sort();   // the slip days (over the limit, or any log)
   const missed = missedDays(h, today, opts, slipDays);
@@ -6634,6 +6682,11 @@ function habitStats(h, slips, today, opts = {}) {
   };
 }
 function overall(habits, slips, today, opts = {}) {
+  const good = habits.filter((h) => !h.archived && isGood(h)).map((h) => habitStats(h, slips, today, opts));
+  const res = overallBad(habits.filter((h) => !isGood(h)), slips, today, opts);
+  return { ...res, goodTotal: good.length, goodDone: good.filter((g) => g.winToday).length, goodWeek: good.reduce((a, g) => a + g.doneWeek, 0) };
+}
+function overallBad(habits, slips, today, opts) {
   const live = habits.filter((h) => !h.archived), stats = live.map((h) => habitStats(h, slips, today, opts));
   const days = [...new Set(stats.flatMap((st) => st.overDays))].sort(), last = days[days.length - 1] || null;
   const start = habits.reduce((a, h) => (h.since && h.since < a ? h.since : a), today);
@@ -6660,7 +6713,7 @@ function findHabit(habits, text) {
 }
 function fmtMins(m) { m = Math.round(+m || 0); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; }
 
-return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, isJunk, gymDays, missedGymDays, WEEKDAYS, weekdayOf, usageByDay, hasLimit, isOver, missedDays, winOn, habitStats, overall, findHabit, fmtMins };
+return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, isJunk, gymDays, missedGymDays, WEEKDAYS, weekdayOf, usageByDay, hasLimit, isOver, missedDays, winOn, isGood, targetOf, habitStats, overall, findHabit, fmtMins };
  })();
     const DH = { data: null, last: null, err: "" };
     const DICON = {
@@ -6725,26 +6778,42 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         <div class="grow"><div class="label">Clean streak</div><div class="hero">${o.streak} <small>day${o.streak === 1 ? "" : "s"}</small></div>
         <div class="sub">Best ${o.best} · ${o.today ? `<b class="dbad">${o.today} slip${o.today === 1 ? "" : "s"} today</b>` : `<b class="dgood">no slips today</b>`}${o.pending ? ` · <b class="dwarn">${o.pending} not marked yet</b>` : ""}</div>
         ${o.pending ? `<button class="dallwin" id="dallwin">✓ Mark the rest as wins</button>` : ""}</div></div>`;
-      h += `<div class="dgrid">${liveHabits().map((x) => { const st = DC.habitStats(x, d.slips, today, dOpts()), col = hCol(x);
-        return `<div class="card dcard${st.slippedToday ? " hit" : st.winToday ? " won" : ""}" style="--hc:${col}"><div class="dch"><div class="dico">${dIcon(x.icon)}</div>
-          <div class="dbtns"><button class="dwin${st.winToday ? " on" : ""}" data-win="${x.id}" ${st.overToday ? "disabled" : ""}>✓ Win</button><button class="dlog" data-log="${x.id}">+ Log</button></div></div>
-          <b class="dname">${esc(x.name)}</b><span class="dst">${st.slippedToday ? (st.limit ? `Over by ${limText(x, st.overBy)}` : `Slipped today${x.unit === "minutes" ? " · " + DC.fmtMins(st.todayAmount) : st.today > 1 ? ` · ${st.today}×` : ""}`)
-            : `${st.winToday ? `<b class="dgood">Win today</b> · ` : st.pendingToday ? `<b class="dwarn">Not marked</b> · ` : ""}<b>${st.streak}</b> day${st.streak === 1 ? "" : "s"} clean`}</span>
-          ${st.limit ? `<div class="dlim${st.overToday ? " over" : ""}"><div class="dlimbar"><i style="width:${Math.min(100, (st.todayUsed / st.limit) * 100).toFixed(1)}%"></i></div><span>${limText(x, st.todayUsed)} of ${limText(x, st.limit)} today${st.overToday ? "" : ` · ${limText(x, st.left)} left`}</span></div>` : ""}
-          <div class="dweek">${last7.map((dd) => `<i class="${st.overDays.includes(dd) ? "on" : DC.winOn(x, dd, dOpts()) ? "w" : ""}${dd === today ? " t" : ""}" title="${dd}${st.missedDays.includes(dd) ? ": not marked (loss)" : ""}"></i>`).join("")}</div>${x.auto ? `<span class="dauto">auto</span>` : (d.phone && d.phone.setUp && phoneHabit() && phoneHabit().id === x.id) ? `<span class="dauto">phone</span>` : ""}</div>`; }).join("")}</div>`;
+      const goods = liveHabits().filter((x) => DC.isGood(x)), bads = liveHabits().filter((x) => !DC.isGood(x));
+      if (goods.length) h += `<div class="sect"><span class="label">Good habits</span><span class="meta">${o.goodDone} of ${o.goodTotal} done today</span></div><div class="dgrid">${goods.map((x) => habitCard(x, d, today, last7)).join("")}</div>`;
+      h += `<div class="sect"><span class="label">Bad habits</span><span class="meta">${o.pending ? `${o.pending} not marked` : "all marked"}</span></div><div class="dgrid">${bads.map((x) => habitCard(x, d, today, last7)).join("")}</div>`;
+      h += `<div class="btns"><button class="btn quiet" id="daddg">+ Add a good habit</button><button class="btn quiet" id="daddb">+ Add a bad habit</button></div>`;
       const todays = d.slips.filter((s) => s.day === today).slice().reverse();
       h += `<div class="sect"><span class="label">Logged today</span><span class="meta">${todays.length || ""}</span></div>`;
       h += todays.length ? `<div class="card">${todays.map((s) => { const x = d.habits.find((y) => y.id === s.habit);
         return `<div class="row click" data-slip="${s.id}"><span class="dsw" style="background:${x ? hCol(x) : "#888"}"></span><div class="grow"><div class="name">${esc(x ? x.name : s.habit)}${srcChip(s)}</div>
           <div class="meta">${s.source === "auto" ? "" : new Date(s.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${slipText(x, s) ? " · " + esc(slipText(x, s)) : ""}${s.note ? " · " + esc(s.note) : ""}</div></div><span class="chev">›</span></div>`; }).join("")}</div>`
         : `<div class="empty">Nothing logged today. Keep it that way.</div>`;
-      h += `<div class="note">Tap <b>✓ Win</b> for each habit you stayed clean on today: <b>a day you don't mark counts as a loss</b> once it's over. Tap + Log when it happens, or just tell Jarvis ("I scrolled for an hour", "clean day on everything"). Junk food and missed gym days fill in by themselves from Nutrition and Workouts.</div>`;
+      h += `<div class="note">Good habits: tap <b>✓ Done</b> or log the minutes; reaching the day's goal is a win. Bad habits: tap <b>✓ Win</b> for each one you stayed clean on. <b>A day you don't mark counts as a loss</b> once it's over. Tap a habit's name for its time sheet. Tap + Log when it happens, or just tell Jarvis ("I scrolled for an hour", "clean day on everything"). Junk food and missed gym days fill in by themselves from Nutrition and Workouts.</div>`;
       body.innerHTML = h;
       const u = $("dundo"); if (u) u.onclick = async () => { const id = DH.last.id; DH.last = null; try { await dcall("delete", { id }); } catch (e) { M.error = e.message; } dRefresh(); };
       body.querySelectorAll("[data-log]").forEach((b) => (b.onclick = () => logSheet(d.habits.find((x) => x.id === b.dataset.log))));
       body.querySelectorAll("[data-win]").forEach((b) => (b.onclick = () => { b.disabled = true; markWin([b.dataset.win], !b.classList.contains("on")); }));
-      const aw = $("dallwin"); if (aw) aw.onclick = () => { aw.disabled = true; markWin(liveHabits().filter((x) => DC.habitStats(x, d.slips, today, dOpts()).pendingToday).map((x) => x.id)); };
+      const aw = $("dallwin"); if (aw) aw.onclick = () => { aw.disabled = true; markWin(liveHabits().filter((x) => !DC.isGood(x) && DC.habitStats(x, d.slips, today, dOpts()).pendingToday).map((x) => x.id)); };
+      body.querySelectorAll("[data-sheet]").forEach((b) => (b.onclick = () => timeSheet(d.habits.find((x) => x.id === b.dataset.sheet))));
+      $("daddg").onclick = () => habitSheet(null, "good"); $("daddb").onclick = () => habitSheet(null, "bad");
       body.querySelectorAll("[data-slip]").forEach((r) => (r.onclick = () => slipSheet(d.slips.find((s) => s.id === r.dataset.slip))));
+    }
+    // one habit's card on Today: good = Done + Log toward the day's goal; bad = Win + Log against the limit
+    function habitCard(x, d, today, last7) {
+      const st = DC.habitStats(x, d.slips, today, dOpts()), col = hCol(x), good = DC.isGood(x);
+      const dots = `<div class="dweek">${last7.map((dd) => { const loss = st.overDays.includes(dd), win = good ? st.isDone(dd) : DC.winOn(x, dd, dOpts());
+        return `<i class="${loss ? "on" : win ? "w" : ""}${dd === today ? " t" : ""}" title="${dd}${st.missedDays.includes(dd) ? ": a loss" : win ? ": a win" : ""}"></i>`; }).join("")}</div>`;
+      if (good) return `<div class="card dcard good${st.winToday ? " won" : ""}" style="--hc:${col}"><div class="dch"><div class="dico">${dIcon(x.icon)}</div>
+          <div class="dbtns"><button class="dwin${st.winToday ? " on" : ""}" data-win="${x.id}">✓ Done</button>${x.unit === "minutes" || st.target > 1 ? `<button class="dlog" data-log="${x.id}">+ Log</button>` : ""}</div></div>
+          <button class="dname linkish" data-sheet="${x.id}">${esc(x.name)}</button><span class="dst">${st.winToday ? `<b class="dgood">Done today</b> · ` : `<b class="dwarn">Not done yet</b> · `}<b>${st.streak}</b> day${st.streak === 1 ? "" : "s"} in a row</span>
+          ${x.unit === "minutes" || st.target > 1 ? `<div class="dlim good"><div class="dlimbar"><i style="width:${Math.min(100, (st.todayUsed / st.target) * 100).toFixed(1)}%"></i></div><span>${limText(x, st.todayUsed)} of ${limText(x, st.target)} today${st.left ? ` · ${limText(x, st.left)} to go` : ""}</span></div>` : ""}
+          ${dots}</div>`;
+      return `<div class="card dcard${st.slippedToday ? " hit" : st.winToday ? " won" : ""}" style="--hc:${col}"><div class="dch"><div class="dico">${dIcon(x.icon)}</div>
+          <div class="dbtns"><button class="dwin${st.winToday ? " on" : ""}" data-win="${x.id}" ${st.overToday ? "disabled" : ""}>✓ Win</button><button class="dlog" data-log="${x.id}">+ Log</button></div></div>
+          <button class="dname linkish" data-sheet="${x.id}">${esc(x.name)}</button><span class="dst">${st.slippedToday ? (st.limit ? `Over by ${limText(x, st.overBy)}` : `Slipped today${x.unit === "minutes" ? " · " + DC.fmtMins(st.todayAmount) : st.today > 1 ? ` · ${st.today}×` : ""}`)
+            : `${st.winToday ? `<b class="dgood">Win today</b> · ` : st.pendingToday ? `<b class="dwarn">Not marked</b> · ` : ""}<b>${st.streak}</b> day${st.streak === 1 ? "" : "s"} clean`}</span>
+          ${st.limit ? `<div class="dlim${st.overToday ? " over" : ""}"><div class="dlimbar"><i style="width:${Math.min(100, (st.todayUsed / st.limit) * 100).toFixed(1)}%"></i></div><span>${limText(x, st.todayUsed)} of ${limText(x, st.limit)} today${st.overToday ? "" : ` · ${limText(x, st.left)} left`}</span></div>` : ""}
+          ${dots}${x.auto ? `<span class="dauto">auto</span>` : (d.phone && d.phone.setUp && phoneHabit() && phoneHabit().id === x.id) ? `<span class="dauto">phone</span>` : ""}</div>`;
     }
     async function quickLog(h, amount, note) {
       try { const r = await dcall("log", { habit: h.id, amount, note }); DH.last = { id: r.slip.id, name: h.name, amt: h.unit === "minutes" ? DC.fmtMins(r.slip.amount) : "" };
@@ -6752,7 +6821,7 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       catch (e) { M.error = e.message; render(); }
     }
     function logSheet(h) {
-      if (h.unit !== "minutes") return quickLog(h, 1);   // one tap for "times" habits
+      if (h.unit !== "minutes") return quickLog(h, 1);   // one tap for "times" habits (a good one: +1 toward its goal)
       openSheet(`<h2>${esc(h.name)}</h2><div class="meta">How long?</div>
         <div class="dchips">${[10, 15, 30, 45, 60, 90, 120, 180].map((m) => `<button data-m="${m}">${DC.fmtMins(m)}</button>`).join("")}</div>
         <label>Or minutes</label><input id="dmin" type="number" min="1" max="1440" inputmode="numeric" placeholder="e.g. 25">
@@ -6789,7 +6858,7 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         for (const hb of live) { const n = w.by[hb.id] || 0; if (!n) continue; const hh = (n / max) * (H - 6); y -= hh; out += `<rect x="${x}" y="${y.toFixed(1)}" width="${bw}" height="${hh.toFixed(1)}" rx="3" fill="${hCol(hb)}"/>`; }
         if (y === H) out += `<rect x="${x}" y="${H - 2}" width="${bw}" height="2" rx="1" fill="rgba(255,255,255,0.15)"/>`;
         return out + `<text x="${x + bw / 2}" y="${H + 14}" text-anchor="middle" style="font-size:9px;fill:var(--ink3)">${i === 7 ? "now" : new Date(w.start + "T12:00").toLocaleDateString([], { month: "numeric", day: "numeric" })}</text>`; }).join("")}</svg>
-        <div class="legend">${live.map((x) => `<span><i class="sw" style="background:${hCol(x)}"></i>${esc(x.name)}</span>`).join("")}</div></div>`;
+        <div class="legend">${live.filter((x) => !DC.isGood(x)).map((x) => `<span><i class="sw" style="background:${hCol(x)}"></i>${esc(x.name)}</span>`).join("")}</div></div>`;
       // per habit
       const weeks = 12, start = DC.addDays(DC.weekStart(today), -7 * (weeks - 1));
       for (const x of live) {
@@ -6797,10 +6866,10 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         let cells = "";
         for (let wk = 0; wk < weeks; wk++) for (let i = 0; i < 7; i++) { const dd = DC.addDays(start, wk * 7 + i), v = st.map[dd] || 0, fut = dd > today, over = st.overDays.includes(dd);
           const miss = st.missedDays.includes(dd);   // not marked: a loss, drawn as a hollow square
-          const look = miss ? `box-shadow:inset 0 0 0 1.5px ${col};opacity:0.9` : !v ? "" : st.limit && !over ? `background:${col};opacity:0.22` : `background:${col};opacity:${(0.45 + 0.55 * v / top).toFixed(2)};box-shadow:0 0 6px ${col}`;   // under the limit: faint
+          const look = st.good ? (miss ? `box-shadow:inset 0 0 0 1.5px #fb7185;opacity:0.8` : st.isDone(dd) && dd <= today ? `background:${col};box-shadow:0 0 6px ${col}` : "") : miss ? `box-shadow:inset 0 0 0 1.5px ${col};opacity:0.9` : !v ? "" : st.limit && !over ? `background:${col};opacity:0.22` : `background:${col};opacity:${(0.45 + 0.55 * v / top).toFixed(2)};box-shadow:0 0 6px ${col}`;   // under the limit: faint
           cells += `<i style="grid-column:${wk + 1};grid-row:${i + 1};${look}" class="${fut ? "fut" : ""}" title="${dd}${miss ? ": not marked (counts as a loss)" : v ? ": " + (x.unit === "minutes" ? DC.fmtMins(v) : v) + (st.limit ? (over ? " (over)" : " (within limit)") : "") : ""}"></i>`; }
         h += `<div class="card dhabit" style="--hc:${col}"><div class="dhh"><div class="dico sm">${dIcon(x.icon)}</div><div class="grow"><b>${esc(x.name)}</b>
-          <div class="meta">${st.slippedToday ? "Slipped today" : `${st.streak} day${st.streak === 1 ? "" : "s"} clean`} · best ${st.best}</div></div>
+          <div class="meta">${st.good ? `${st.streak} day${st.streak === 1 ? "" : "s"} in a row · ${st.doneMonth} done this month` : st.slippedToday ? "Slipped today" : `${st.streak} day${st.streak === 1 ? "" : "s"} clean`} · best ${st.best}</div></div>
           <div class="dwk"><b>${st.week}</b><span>vs ${st.lastWeek}</span></div></div>
           <div class="dheat"><div class="dheatd">${DC.WEEKDAYS.map((w, i) => `<span style="grid-row:${i + 1}">${i % 2 ? "" : w[0]}</span>`).join("")}</div><div class="dheatg">${cells}</div></div>
           <div class="meta">This month: ${st.month} ${st.limit ? "over-limit day" : "slip"}${st.month === 1 ? "" : "s"}${x.unit === "minutes" ? ` · ${DC.fmtMins(st.monthAmount)}` : ""}${st.monthCost ? ` · $${st.monthCost.toFixed(0)}` : ""}${st.limit ? ` · limit ${limText(x, st.limit)} a day` : ""}</div></div>`;
@@ -6811,9 +6880,16 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
     // ---- Habits: edit, add, archive; the gym days and junk words for the automatic ones
     function dopeHabits() {
       const d = DH.data, live = liveHabits(), arch = d.habits.filter((h) => h.archived);
-      let h = `<div class="card">${live.map((x) => `<div class="row click" data-edit="${x.id}"><div class="dico sm" style="--hc:${hCol(x)}">${dIcon(x.icon)}</div><div class="grow"><div class="name">${esc(x.name)}</div>
-        <div class="meta">${x.unit === "minutes" ? "Logged in minutes" : "Logged as times"}${+x.limit > 0 ? ` · limit ${limText(x, +x.limit)} a day` : ""}${x.cost ? ` · $${x.cost} a slip` : ""}${x.auto ? " · fills in automatically" : ""}</div></div><span class="chev">›</span></div>`).join("")}</div>
-        <div class="btns"><button class="btn" id="dadd">+ Add a habit</button></div>`;
+      const row = (x) => `<div class="row click" data-sheet="${x.id}"><div class="dico sm" style="--hc:${hCol(x)}">${dIcon(x.icon)}</div><div class="grow"><div class="name">${esc(x.name)}</div>
+        <div class="meta">${DC.isGood(x) ? `Goal ${x.unit !== "minutes" && DC.targetOf(x) === 1 ? "once" : limText(x, DC.targetOf(x))} a day` : `${x.unit === "minutes" ? "Logged in minutes" : "Logged as times"}${+x.limit > 0 ? ` · limit ${limText(x, +x.limit)} a day` : ""}${x.cost ? ` · $${x.cost} a slip` : ""}${x.auto ? " · fills in automatically" : ""}`}</div></div>
+        <button class="btn sm quiet" data-edit="${x.id}">Edit</button></div>`;
+      let h = `<div class="sect"><span class="label">Good habits</span><span class="meta">things to do every day</span></div>
+        <div class="card">${live.filter((x) => DC.isGood(x)).map(row).join("") || `<div class="empty" style="padding:12px">None yet: reading, stretching, water, prayer…</div>`}</div>
+        <div class="btns"><button class="btn" id="daddg">+ Add a good habit</button></div>
+        <div class="sect"><span class="label">Bad habits</span><span class="meta">things to stay away from</span></div>
+        <div class="card">${live.filter((x) => !DC.isGood(x)).map(row).join("")}</div>
+        <div class="btns"><button class="btn" id="dadd">+ Add a bad habit</button></div>
+        <div class="note">Tap a habit for its time sheet: every day, its wins and losses, and what was logged.</div>`;
       const ph = phoneHabit();
       if (ph) h += `<div class="sect"><span class="label">Phone screen time</span><span class="meta">counts toward ${esc(ph.name)}</span></div>
         <div class="card"><div class="row click" id="dphone"><div class="dico sm" style="--hc:${hCol(ph)}">${dIcon("phone")}</div><div class="grow"><div class="name">${d.phone && d.phone.setUp ? "Timed automatically" : "Time TikTok, Instagram, YouTube automatically"}</div>
@@ -6827,8 +6903,9 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         <div class="btns"><button class="btn" id="djsave">Save words</button><button class="btn quiet" id="djreset">Reset</button></div></div>`;
       if (arch.length) h += `<div class="sect"><span class="label">Archived</span></div><div class="card">${arch.map((x) => `<div class="row click" data-edit="${x.id}"><div class="grow"><div class="name">${esc(x.name)}</div><div class="meta">Tap to restore or edit</div></div><span class="chev">›</span></div>`).join("")}</div>`;
       body.innerHTML = h;
-      body.querySelectorAll("[data-edit]").forEach((r) => (r.onclick = () => habitSheet(d.habits.find((x) => x.id === r.dataset.edit))));
-      $("dadd").onclick = () => habitSheet(null);
+      body.querySelectorAll("[data-edit]").forEach((r) => (r.onclick = (e) => { e.stopPropagation(); habitSheet(d.habits.find((x) => x.id === r.dataset.edit)); }));
+      body.querySelectorAll("[data-sheet]").forEach((r) => (r.onclick = () => timeSheet(d.habits.find((x) => x.id === r.dataset.sheet))));
+      $("dadd").onclick = () => habitSheet(null, "bad"); $("daddg").onclick = () => habitSheet(null, "good");
       const dp = $("dphone"); if (dp) dp.onclick = phoneSheet;
       body.querySelectorAll("[data-gd]").forEach((b) => (b.onclick = () => b.classList.toggle("on")));
       const gs = $("dgsave"); if (gs) gs.onclick = async () => { const days = [...body.querySelectorAll("[data-gd].on")].map((b) => +b.dataset.gd); try { await dcall("habits", { gymDays: days.length ? days : null }); await dRefresh(); } catch (e) { M.error = e.message; render(); } };
@@ -6836,25 +6913,33 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       const js = $("djsave"); if (js) js.onclick = async () => { const w = $("djw").value.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean); try { await dcall("habits", { junkWords: w }); await dRefresh(); } catch (e) { M.error = e.message; render(); } };
       const jr = $("djreset"); if (jr) jr.onclick = async () => { try { await dcall("habits", { junkWords: null }); await dRefresh(); } catch (e) { M.error = e.message; render(); } };
     }
-    function habitSheet(x) {
-      const fresh = !x; x = x || { id: "", name: "", icon: "spark", unit: "times", cost: 0, auto: null, words: [], since: dToday(), archived: false };
-      openSheet(`<h2>${fresh ? "New habit" : "Edit habit"}</h2>
-        <label>Name</label><input id="hn" maxlength="40" value="${esc(x.name)}" placeholder="e.g. Energy drinks">
+    function habitSheet(x, kind) {
+      const fresh = !x; x = x || { id: "", name: "", icon: "spark", unit: "times", cost: 0, auto: null, words: [], since: dToday(), archived: false, kind: kind || "bad", target: 1 };
+      let good = DC.isGood(x);
+      openSheet(`<h2>${fresh ? (good ? "New good habit" : "New bad habit") : "Edit habit"}</h2>
+        <label>Kind</label><div class="seg"><button data-k="good" class="${good ? "on" : ""}" ${x.auto ? "disabled" : ""}>Good: do it daily</button><button data-k="bad" class="${good ? "" : "on"}">Bad: stay away</button></div>
+        <label>Name</label><input id="hn" maxlength="40" value="${esc(x.name)}" placeholder="${good ? "e.g. Read, Stretch, Drink water" : "e.g. Energy drinks"}">
         <label>Icon</label><div class="dicons">${Object.keys(DICON).map((k) => `<button data-ic="${k}" class="${k === x.icon ? "on" : ""}">${dIcon(k)}</button>`).join("")}</div>
         <label>Log it as</label><div class="seg"><button data-u="times" class="${x.unit !== "minutes" ? "on" : ""}">Times</button><button data-u="minutes" class="${x.unit === "minutes" ? "on" : ""}">Minutes</button></div>
-        <label>Daily limit (<span id="hlu">${x.unit === "minutes" ? "minutes" : "times"}</span>, optional)</label><input id="hl" type="number" min="0" max="1440" inputmode="numeric" value="${+x.limit > 0 ? +x.limit : ""}" placeholder="No limit: every log is a slip">
-        <div class="meta" style="white-space:normal;margin-top:4px">Under the limit the day stays clean; only going over counts as a slip.</div>
-        <label>What a slip costs you ($, optional)</label><input id="hc" type="number" min="0" step="1" inputmode="decimal" value="${x.cost || ""}" placeholder="0">
+        <div id="hgood" ${good ? "" : "hidden"}><label>Daily goal (<span class="hlu">${x.unit === "minutes" ? "minutes" : "times"}</span>)</label><input id="ht" type="number" min="1" max="1440" inputmode="numeric" value="${DC.targetOf(x)}">
+          <div class="meta" style="white-space:normal;margin-top:4px">Reach it (or tap ✓ Done) and the day is a win; a day it isn't done counts as a loss.</div></div>
+        <div id="hbad" ${good ? "hidden" : ""}><label>Daily limit (<span class="hlu">${x.unit === "minutes" ? "minutes" : "times"}</span>, optional)</label><input id="hl" type="number" min="0" max="1440" inputmode="numeric" value="${+x.limit > 0 ? +x.limit : ""}" placeholder="No limit: every log is a slip">
+          <div class="meta" style="white-space:normal;margin-top:4px">Under the limit the day stays clean; only going over counts as a slip.</div>
+          <label>What a slip costs you ($, optional)</label><input id="hc" type="number" min="0" step="1" inputmode="decimal" value="${x.cost || ""}" placeholder="0"></div>
         <label>Words Jarvis should recognise (comma separated)</label><input id="hw" maxlength="400" value="${esc((x.words || []).join(", "))}" placeholder="e.g. red bull, monster">
         ${x.auto ? `<div class="note">${x.auto === "gym" ? "Fills in from Workouts: a gym day you were behind on." : "Fills in from Nutrition: entries with a junk-food word."}</div>` : ""}
         <div class="err"></div><div class="btns"><button class="btn" id="hs">Save</button>${fresh ? "" : x.archived ? `<button class="btn quiet" id="ha">Restore</button>` : `<button class="btn danger" id="ha">Archive</button>`}<button class="btn quiet" id="hx">Cancel</button></div>`, (box) => {
         let icon = x.icon, unit = x.unit;
         box.querySelectorAll("[data-ic]").forEach((b) => (b.onclick = () => { icon = b.dataset.ic; box.querySelectorAll("[data-ic]").forEach((y) => y.classList.toggle("on", y === b)); }));
-        box.querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => { unit = b.dataset.u; box.querySelectorAll("[data-u]").forEach((y) => y.classList.toggle("on", y === b)); box.querySelector("#hlu").textContent = unit === "minutes" ? "minutes" : "times"; }));
+        box.querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => { unit = b.dataset.u; box.querySelectorAll("[data-u]").forEach((y) => y.classList.toggle("on", y === b)); box.querySelectorAll(".hlu").forEach((y) => (y.textContent = unit === "minutes" ? "minutes" : "times")); }));
+        box.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { good = b.dataset.k === "good"; box.querySelectorAll("[data-k]").forEach((y) => y.classList.toggle("on", y === b));
+          box.querySelector("#hgood").hidden = !good; box.querySelector("#hbad").hidden = good; }));
         box.querySelector("#hx").onclick = closeSheet;
         const save = async (patch) => {
           const name = box.querySelector("#hn").value.trim(); if (!name) return sheetErr("Give it a name.");
-          const next = { ...x, name, icon, unit, limit: Math.max(0, Math.round(+box.querySelector("#hl").value || 0)), cost: +box.querySelector("#hc").value || 0, words: box.querySelector("#hw").value.split(",").map((w) => w.trim()).filter(Boolean), ...patch };
+          const next = { ...x, name, icon, unit, kind: good ? "good" : "bad", target: good ? Math.max(1, Math.round(+box.querySelector("#ht").value || 1)) : 0,
+            limit: good ? 0 : Math.max(0, Math.round(+box.querySelector("#hl").value || 0)), cost: good ? 0 : +box.querySelector("#hc").value || 0, words: box.querySelector("#hw").value.split(",").map((w) => w.trim()).filter(Boolean), ...patch };
+          if (fresh) next.since = dToday();
           const list = fresh ? [...DH.data.habits, next] : DH.data.habits.map((y) => (y.id === x.id ? next : y));
           try { await dcall("habits", { habits: list }); closeSheet(); await dRefresh(); } catch (e) { sheetErr(e.message); }
         };
@@ -6863,6 +6948,57 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       });
     }
 
+    // ---- a habit's time sheet (Ben, 2026-11-30: "each habit will have their own time sheet"): a month at a time, every day
+    // as a win, a loss, today or not started, with what was logged; tap a day to fix it (mark a win / done, log for that
+    // day, remove an entry). Months older than what Today loads come from route `sheet`.
+    async function timeSheet(h, month) {
+      if (!h) return;
+      const today = DH.data.today || dToday(); month = month || today.slice(0, 7);
+      let sl = DH.data.slips.filter((x) => x.habit === h.id), checks = DH.data.checks || {};
+      if (month < DC.addDays(today, -110).slice(0, 7)) { try { const r = await dcall("sheet", { habit: h.id, month }); sl = r.slips; checks = { ...checks, ...r.checks }; } catch (e) { M.error = e.message; return render(); } }
+      const opts = { checks, winsFrom: DH.data.winsFrom }, st = DC.habitStats(h, sl, today, opts), good = DC.isGood(h), col = hCol(h);
+      const first = month + "-01", pad = (DC.weekdayOf(first)), days = [];
+      for (let d = first; d.slice(0, 7) === month; d = DC.addDays(d, 1)) days.push(d);
+      const use = DC.usageByDay(h, sl), started = (d) => d >= (h.since || first);
+      const stateOf = (d) => d > today || !started(d) ? "off" : d === today ? (st.winToday ? "win" : st.overToday ? "loss" : "today")
+        : st.overDays.includes(d) ? "loss" : good ? (st.isDone(d) ? "win" : "loss") : (DC.winOn(h, d, opts) ? "win" : "clean");
+      const amt = (d) => use[d] ? (h.unit === "minutes" ? DC.fmtMins(use[d]) : use[d] + "×") : "";
+      const counts = { win: 0, loss: 0 }; for (const d of days) { const k = stateOf(d); if (k === "win" || k === "clean") counts.win++; else if (k === "loss") counts.loss++; }
+      const entries = sl.filter((x) => x.day.slice(0, 7) === month).sort((a, b) => (a.at < b.at ? 1 : -1));
+      const prev = DC.addDays(first, -1).slice(0, 7), next = DC.addDays(DC.addDays(first, 31).slice(0, 8) + "01", 0).slice(0, 7);
+      openSheet(`<div class="tshead" style="--hc:${col}"><div class="dico">${dIcon(h.icon)}</div><div class="grow"><h2>${esc(h.name)}</h2>
+          <div class="meta">${good ? `Good habit · goal ${h.unit !== "minutes" && DC.targetOf(h) === 1 ? "once" : limText(h, DC.targetOf(h))} a day` : `Bad habit${+h.limit > 0 ? ` · limit ${limText(h, +h.limit)} a day` : ""}`} · ${st.streak} day${st.streak === 1 ? "" : "s"} ${good ? "in a row" : "clean"} · best ${st.best}</div></div>
+          <button class="btn sm quiet" id="tsedit">Edit</button></div>
+        <div class="tsnav"><button class="btn sm quiet" id="tsprev">‹</button><b>${new Date(first + "T12:00").toLocaleDateString([], { month: "long", year: "numeric" })}</b><button class="btn sm quiet" id="tsnext" ${next > today.slice(0, 7) ? "disabled" : ""}>›</button></div>
+        <div class="tssum"><span class="tswin">${counts.win} win${counts.win === 1 ? "" : "s"}</span><span class="tsloss">${counts.loss} loss${counts.loss === 1 ? "" : "es"}</span></div>
+        <div class="tscal">${DC.WEEKDAYS.map((w) => `<span class="tswd">${w[0]}</span>`).join("")}${'<i class="tsx"></i>'.repeat(pad)}${days.map((d) => { const k = stateOf(d);
+          return `<button class="tsd ${k}" data-day="${d}" ${k === "off" ? "disabled" : ""}><b>${+d.slice(8)}</b><span>${amt(d)}</span></button>`; }).join("")}</div>
+        <div class="tskey"><span><i class="win"></i>win</span>${good ? "" : `<span><i class="clean"></i>clean (before wins counted)</span>`}<span><i class="loss"></i>loss</span><span><i class="today"></i>today, open</span></div>
+        <div class="label" style="margin-top:14px">Logged this month</div>
+        ${entries.length ? `<div class="card">${entries.map((x) => `<div class="row"><div class="grow"><div class="name">${new Date(x.day + "T12:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}${srcChip(x)}</div>
+          <div class="meta">${x.source === "auto" ? "added automatically" : new Date(x.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${slipText(h, x) ? " · " + esc(slipText(h, x)) : ""}${x.note ? " · " + esc(x.note) : ""}</div></div>
+          ${x.source === "auto" ? "" : `<button class="btn sm quiet" data-rm="${x.id}">Remove</button>`}</div>`).join("")}</div>` : `<div class="empty">Nothing logged this month.</div>`}
+        <div class="err"></div><div class="btns"><button class="btn quiet" id="tsx">Close</button></div>`, (box) => {
+        box.querySelector("#tsx").onclick = closeSheet;
+        box.querySelector("#tsedit").onclick = () => { closeSheet(); setTimeout(() => habitSheet(h), 360); };
+        box.querySelector("#tsprev").onclick = () => { closeSheet(); setTimeout(() => timeSheet(h, prev), 360); };
+        box.querySelector("#tsnext").onclick = () => { closeSheet(); setTimeout(() => timeSheet(h, next), 360); };
+        box.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => { try { await dcall("delete", { id: b.dataset.rm }); await dRefresh(); closeSheet(); setTimeout(() => timeSheet(h, month), 360); } catch (e) { sheetErr(e.message); } }));
+        box.querySelectorAll("[data-day]").forEach((b) => (b.onclick = () => { const d = b.dataset.day, k = stateOf(d), win = good ? st.isDone(d) : DC.winOn(h, d, opts);
+          const tgt = box.querySelector(".tsday") || Object.assign(document.createElement("div"), { className: "tsday card" });
+          tgt.innerHTML = `<b>${new Date(d + "T12:00").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}</b><div class="meta">${k === "win" || k === "clean" ? "A win" : k === "loss" ? "A loss" : "Still open"}${use[d] ? " · logged " + amt(d) : ""}</div>
+            <div class="btns">${DC.winOn(h, d, opts) ? `<button class="btn sm quiet" data-ts="unwin">Take the ${good ? "✓ Done" : "win"} off</button>` : st.overDays.includes(d) && !good && !st.missedDays.includes(d) ? "" : `<button class="btn sm good" data-ts="win">✓ ${good ? "Mark done" : "Mark a win"}</button>`}
+              ${h.unit === "minutes" ? [15, 30, 60, 120].map((m) => `<button class="btn sm quiet" data-ts="log" data-m="${m}">+${DC.fmtMins(m)}</button>`).join("") : `<button class="btn sm quiet" data-ts="log" data-m="1">+1 ${good ? "" : "slip"}</button>`}</div>`;
+          if (!tgt.parentNode) box.querySelector(".tskey").after(tgt);
+          tgt.querySelectorAll("[data-ts]").forEach((x) => (x.onclick = async () => {
+            try {
+              if (x.dataset.ts === "log") await dcall("log", { habit: h.id, amount: +x.dataset.m || 1, day: d });
+              else await dcall("check", { habit: h.id, day: d, clean: x.dataset.ts === "win" });
+              await dRefresh(); closeSheet(); setTimeout(() => timeSheet(h, month), 360);
+            } catch (e) { sheetErr(e.message); } }));
+        }));
+      });
+    }
     // ---- phone screen time setup: MacroDroid on the phone tells Jarvis when the apps open and close
     async function phoneSheet() {
       let info;
@@ -6893,7 +7029,10 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
     function dopeDemo(action, p) {
       const today = dToday();
       if (!DOPE_DEMO) {
-        const habits = DC.defaultHabits(today).map((h) => ({ ...h, since: DC.addDays(today, -60) })), slips = [];
+        const habits = [...DC.defaultHabits(today).map((h) => ({ ...h, since: DC.addDays(today, -60) })),
+          { id: "read", name: "Read", icon: "spark", unit: "minutes", kind: "good", target: 20, since: DC.addDays(today, -20), words: ["read", "reading", "book"] },
+          { id: "stretch", name: "Stretch", icon: "gym", unit: "times", kind: "good", target: 1, since: DC.addDays(today, -20), words: ["stretch", "stretched"] }], slips = [];
+        for (let i = 20; i >= 0; i--) { const day = DC.addDays(today, -i); if (i % 4 !== 1) slips.push({ id: "r" + i, habit: "read", day, at: day + "T21:00:00Z", amount: i ? 15 + (i % 3) * 10 : 10, note: null, source: "tap" }); }
         let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
         for (let i = 60; i >= 0; i--) { const day = DC.addDays(today, -i);
           for (const [id, p0, mins] of [["junk", 0.25, 0], ["scroll", 0.45, 1], ["games", 0.15, 1], ["gym", 0.08, 0], ["sleep", 0.18, 0]])
@@ -6905,9 +7044,10 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       if (action === "data") return ok({ ...D0, today, phone: D0.phone || { setUp: false, state: null } });
       if (action === "phone") { D0.phone = { setUp: true, state: { open: null, last: { event: "close", app: "TikTok", at: new Date(Date.now() - 4 * 60000).toISOString() } } };
         return ok({ key: "demo0key0not0real", url: "https://example.supabase.co/functions/v1/jarvis/screen", state: D0.phone.state }); }
-      if (action === "log") { const h = D0.habits.find((x) => x.id === p.habit); const s = { id: "s" + Date.now(), habit: h.id, day: today, at: new Date().toISOString(), amount: p.amount || 1, note: p.note || null, source: "tap" }; D0.slips.push(s); return ok({ slip: s }); }
+      if (action === "log") { const h = D0.habits.find((x) => x.id === p.habit); const s = { id: "s" + Date.now(), habit: h.id, day: p.day || today, at: new Date().toISOString(), amount: p.amount || 1, note: p.note || null, source: "tap" }; D0.slips.push(s); return ok({ slip: s }); }
       if (action === "delete") { D0.slips = D0.slips.filter((s) => s.id !== p.id); return ok({ ok: true }); }
-      if (action === "check") { const ids = new Set(D0.checks[today] || []); p.clean === false ? ids.delete(p.habit) : ids.add(p.habit); D0.checks[today] = [...ids]; return ok({ checks: D0.checks }); }
+      if (action === "sheet") return ok({ month: p.month, slips: D0.slips.filter((x) => x.habit === p.habit && x.day.slice(0, 7) === p.month), checks: {} });
+      if (action === "check") { const ids = new Set(D0.checks[p.day || today] || []); p.clean === false ? ids.delete(p.habit) : ids.add(p.habit); D0.checks[p.day || today] = [...ids]; return ok({ checks: D0.checks }); }
       if (action === "habits") { if (p.habits) D0.habits = p.habits.map((h) => ({ ...h, id: h.id || "h" + Date.now() })); if (p.gymDays !== undefined) { D0.gymDays = p.gymDays || [0, 2, 4]; D0.gymDaysSet = !!p.gymDays; } if (p.junkWords !== undefined) D0.junkWords = p.junkWords || DC.JUNK_WORDS; return ok({}); }
       return Promise.reject(new Error("demo: " + action));
     }
@@ -7003,7 +7143,7 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       body.querySelectorAll("[data-hb]").forEach((b2) => (b2.onclick = () => habitTap(b2)));
       const all = body.querySelector("[data-hball]");
       if (all) all.onclick = async () => { all.disabled = true;
-        try { for (const h of TD.data.habits.list.filter((x) => !x.clean && !x.slipped)) { await hcall("check", { habit: h.id, clean: true }); h.clean = true; } render(); }
+        try { for (const h of TD.data.habits.list.filter((x) => !x.good && !x.clean && !x.slipped)) { await hcall("check", { habit: h.id, clean: true }); h.clean = true; } render(); }
         catch (e) { M.error = e.message; render(); } };
       const re = $("tdre"); if (re) re.onclick = (e) => { e.preventDefault(); loadToday(); };
     }
@@ -7013,23 +7153,40 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
     const MINS = [[15, "+15m"], [30, "+30m"], [60, "+1h"], [120, "+2h"]];
     const fmtM = (m) => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? " " + (m % 60) + "m" : ""}` : `${Math.round(m)}m`;
     function habitSection(hb) {
-      const rows = hb.list.map((h) => {
+      const goods = hb.list.filter((h) => h.good), bads = hb.list.filter((h) => !h.good);
+      const icon = (h) => `<span class="hbico"><svg viewBox="0 0 24 24"><path d="${DICON[h.icon] || DICON.spark}"/></svg></span>`;
+      const goodRow = (h) => {
+        const prog = h.unit === "minutes" || h.target > 1, amtTxt = (n) => h.unit === "minutes" ? fmtM(n) : `${n}`;
+        const state = h.clean ? "Done today" : h.used ? `${amtTxt(h.used)} of ${amtTxt(h.target)}` : "Not done yet";
+        return `<div class="hbrow good" data-hid="${esc(h.id)}"><div class="hbtop">${icon(h)}<div class="grow"><div class="name">${esc(h.name)}</div>
+          <div class="meta">${h.streak ? `${h.streak} day${h.streak === 1 ? "" : "s"} in a row` : "Starting fresh"} · goal ${h.unit === "minutes" ? fmtM(h.target) : h.target === 1 ? "once" : h.target + " times"} a day</div></div>
+          <span class="hbstate ${h.clean ? "good" : h.used ? "mid" : ""}">${state}</span></div>
+          ${prog ? `<span class="tdbar hb good"><i style="width:${Math.min(100, (h.used / h.target) * 100)}%"></i></span>` : ""}
+          <div class="hbbtns"><button class="hbb ok ${h.clean ? "on" : ""}" data-hb="clean">✓ Done</button>
+            ${h.unit === "minutes" ? MINS.map(([m, l]) => `<button class="hbb" data-hb="log" data-amt="${m}">${l}</button>`).join("") : h.target > 1 ? `<button class="hbb" data-hb="log" data-amt="1">+1</button>` : ""}
+            ${h.undo ? `<button class="hbb ghost" data-hb="undo">Undo</button>` : ""}</div></div>`;
+      };
+      const badRow = (h) => {
         const mins = h.unit === "minutes", over = h.slipped;
         const state = over ? (mins ? (h.limit ? `Loss · ${fmtM(h.used)} of ${fmtM(h.limit)}` : `Loss · ${fmtM(h.used)}`) : (h.count > 1 ? `Loss · ${h.count}×` : "Loss today"))
           : h.clean ? (h.count && mins ? `Win · ${fmtM(h.used)} of ${fmtM(h.limit)}` : "Win today") : h.count && mins ? `${fmtM(h.used)} of ${fmtM(h.limit)} · not marked` : "Not marked";
         const cls = over ? "bad" : h.clean ? "good" : h.count ? "mid" : "";
-        return `<div class="hbrow" data-hid="${esc(h.id)}"><div class="hbtop"><span class="hbico"><svg viewBox="0 0 24 24"><path d="${DICON[h.icon] || DICON.spark}"/></svg></span>
+        return `<div class="hbrow" data-hid="${esc(h.id)}"><div class="hbtop">${icon(h)}
           <div class="grow"><div class="name">${esc(h.name)}</div><div class="meta">${h.streak ? `${h.streak} day${h.streak === 1 ? "" : "s"} clean` : "Starting fresh"}${h.auto ? ` · also counted from ${h.auto === "gym" ? "Workouts" : "Nutrition"}` : h.phone ? " · phone time counts" : ""}</div></div>
           <span class="hbstate ${cls}">${state}</span></div>
           ${mins && h.limit ? `<span class="tdbar hb ${over ? "over" : ""}"><i style="width:${Math.min(100, (h.used / h.limit) * 100)}%"></i></span>` : ""}
           <div class="hbbtns"><button class="hbb ok ${h.clean ? "on" : ""}" data-hb="clean" ${over ? "disabled" : ""}>✓ Win</button>
             ${mins ? MINS.map(([m, l]) => `<button class="hbb" data-hb="log" data-amt="${m}">${l}</button>`).join("") : `<button class="hbb no ${h.count ? "on" : ""}" data-hb="log" data-amt="1">✕ Loss</button>`}
             ${h.undo ? `<button class="hbb ghost" data-hb="undo">Undo</button>` : ""}</div></div>`;
-      }).join("");
-      const open = hb.list.filter((h) => !h.clean && !h.slipped);
-      return `<div class="sect"><span class="label">Habits</span><a class="tdmore" href="#" data-tgo="dope">Dopamine hole ›</a></div>
+      };
+      const open = bads.filter((h) => !h.clean && !h.slipped), gdone = goods.filter((h) => h.clean).length;
+      let x = "";
+      if (goods.length) x += `<div class="sect"><span class="label">Good habits</span><a class="tdmore" href="#" data-tgo="dope">Dopamine hole ›</a></div>
+        <div class="card tdcard hbcard"><div class="hbsum"><b>${gdone} of ${goods.length} done</b><span>${gdone === goods.length ? "All done today" : "a day not done counts as a loss"}</span></div>${goods.map(goodRow).join("")}</div>`;
+      x += `<div class="sect"><span class="label">Bad habits</span>${goods.length ? "" : `<a class="tdmore" href="#" data-tgo="dope">Dopamine hole ›</a>`}</div>
         <div class="card tdcard hbcard"><div class="hbsum"><b>${hb.streak} day${hb.streak === 1 ? "" : "s"} clean</b><span>${open.length ? `${open.length} not marked · unmarked counts as a loss at midnight` : "All marked for today"}</span>
-          ${open.length ? `<button class="hbb ok" data-hball="1">✓ Mark the rest as wins</button>` : ""}</div>${rows}</div>`;
+          ${open.length ? `<button class="hbb ok" data-hball="1">✓ Mark the rest as wins</button>` : ""}</div>${bads.map(badRow).join("")}</div>`;
+      return x;
     }
     async function hcall(action, payload) {
       if (DEMO) return habitDemo(action, payload);
@@ -7047,7 +7204,8 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         if (act === "clean") { const on = !h.clean; await hcall("check", { habit: id, clean: on }); h.clean = on; }
         else if (act === "log") { const amt = +btn.dataset.amt; const r = await hcall("log", { habit: id, amount: amt });
           h.count++; h.used += h.unit === "minutes" ? amt : 1; h.undo = r.slip && r.slip.id;
-          h.slipped = h.unit === "minutes" && h.limit ? h.used > h.limit : true; if (h.slipped) { h.clean = false; h.streak = 0; } }
+          if (h.good) { if (h.used >= h.target) h.clean = true; }   // a good habit: progress toward the day's goal
+          else { h.slipped = h.unit === "minutes" && h.limit ? h.used > h.limit : true; if (h.slipped) { h.clean = false; h.streak = 0; } } }
         else if (act === "undo") { await hcall("delete", { id: h.undo }); h.undo = null; }
         render();
         if (act === "undo" || act === "log") loadToday();   // streaks and limits from the server
@@ -7075,6 +7233,8 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         fit: { live: null, today: [], week: 1, target: 3, streak: 2, last: { name: "Push heavy", day: "2026-11-28" } },
         food: { totals: { kcal: 1260, protein: 96, carbs: 140, fat: 38 }, targets: { kcal: 2860, protein: 222 }, entries: 3 },
         habits: { streak: 2, slipsToday: 1, slipped: [], limits: [], list: [
+          { id: "read", name: "Read", icon: "spark", unit: "minutes", good: true, target: 20, limit: 0, used: 10, count: 1, slipped: false, clean: false, streak: 3, undo: "demo-r" },
+          { id: "stretch", name: "Stretch", icon: "gym", unit: "times", good: true, target: 1, limit: 0, used: 0, count: 0, slipped: false, clean: false, streak: 0, undo: null },
           { id: "junk", name: "Junk food", icon: "junk", unit: "times", limit: 0, auto: "junk", used: 0, count: 0, slipped: false, clean: true, streak: 4, undo: null },
           { id: "scroll", name: "Scrolling", icon: "phone", unit: "minutes", limit: 60, auto: null, phone: true, used: 25, count: 1, slipped: false, clean: false, streak: 2, undo: "demo-1" },
           { id: "games", name: "Games during work", icon: "game", unit: "minutes", limit: 0, auto: null, used: 0, count: 0, slipped: false, clean: false, streak: 9, undo: null },
@@ -7184,7 +7344,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 13ce594 \u00b7 built 2026-11-30 08:02";
+    const APP_VERSION = "phone 962bd18 \u00b7 built 2026-11-30 08:07";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
