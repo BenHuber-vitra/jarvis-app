@@ -2640,6 +2640,8 @@ const SETTINGS = {
     label: "A computer counts as on", help: "If it checked in within this many seconds. A computer that is off or asleep gets no spoken alerts or requests.", unit: "sec" },
   "devices.away_minutes": { type: "number", def: 10, min: 1, max: 240, scope: "global", page: "system", group: "On and off",
     label: "A device has \"woken up\"", help: "Minutes away before coming back counts as waking up (used by automations later).", unit: "min" },
+  "brain.where": { type: "choice", def: "cloud", options: [["cloud", "In the cloud (one Jarvis)"], ["local", "On this computer"]], scope: "device", kinds: ["pc"], page: "system", group: "Brain",
+    label: "Where this computer's Jarvis thinks", help: "In the cloud he is the same Jarvis as on your phone: every feature works in both places. On this computer is the older way, kept as a fallback." },
   "delivery.pc_speak": { type: "choice", def: "when_on", options: [["when_on", "When it's on"], ["off", "Never"]], scope: "both", page: "system", group: "Alerts",
     label: "Computers speak alerts", help: "Your phone always gets the notification. A computer says it out loud only if it's on." },
   "talk.timer_cards": { type: "bool", def: true, scope: "both", page: "system", group: "Alerts",
@@ -7982,7 +7984,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 3f2893d+changes \u00b7 built 2026-12-01 08:11";
+    const APP_VERSION = "phone f4d178f+changes \u00b7 built 2026-12-01 09:10";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
