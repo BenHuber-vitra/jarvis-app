@@ -1,0 +1,9 @@
+{
+ "code": 1,
+ "name": "1.0",
+ "apk": "jarvis.apk",
+ "sha256": "b34359ef89a38ba03ef98265f0cf73995538228b42593b040522b4d01571489d",
+ "size": 326283,
+ "notes": "First version: the Jarvis you know, as a real Android app.",
+ "check_hours": 6
+}
