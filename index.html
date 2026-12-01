@@ -1945,7 +1945,7 @@
   <div class="dsect" id="dsetHead">Jarvis</div>
   <div class="dsect">This phone</div>
   <a href="#" id="auto" class="ditem"><span>Listen on open<small>Start listening when the app opens</small></span><em id="autoState">On</em></a>
-  <a href="#" id="bell" class="ditem"><span>Alerts<small>Timers and reminders on this phone</small></span><em id="bellState">Off</em></a>
+  <a href="#" id="bell" class="ditem"><span>Alerts<small id="bellSub">Timers and reminders on this phone</small></span><em id="bellState">Off</em></a>
   <a href="#" id="napp" class="ditem" hidden><span>Jarvis app<small id="nappSub">Tap to look for an update</small></span><em id="nappState"></em></a>
   <a href="#" id="nmove" class="ditem" hidden><span>Open in the new Jarvis app<small>Carries this phone's pairing over, so there's no code to scan</small></span><em></em></a>
   <a href="#" id="signout" class="ditem"><span>Sign out</span><em></em></a>
@@ -2539,6 +2539,12 @@ const SETTINGS = {
   // kinds: only shown on (and meant for) these kinds of device. native: only inside the Android app.
   "app.update_check": { type: "bool", def: true, scope: "device", page: "system", group: "Phone app", kinds: ["phone"], native: true,
     label: "Look for app updates", help: "The Android app checks for a new version when you open it and offers to install it. Off: only when you tap \"Jarvis app\" in Settings." },
+  "alerts.ring": { type: "bool", def: true, scope: "device", page: "system", group: "Phone app", kinds: ["phone"], native: true,
+    label: "Timers and reminders ring", help: "They ring like an alarm until you tap Stop or Snooze, over the lock screen too. Off: one sound, like any other alert. Sounds and a switch per kind of alert: Settings, Alerts." },
+  "alerts.ring_minutes": { type: "number", def: 2, min: 1, max: 30, scope: "device", page: "system", group: "Phone app", kinds: ["phone"], native: true,
+    label: "Ring for at most", help: "After this the ringing stops by itself and the alert stays on screen.", unit: "min" },
+  "alerts.snooze_minutes": { type: "number", def: 5, min: 1, max: 60, scope: "device", page: "system", group: "Phone app", kinds: ["phone"], native: true,
+    label: "Snooze for", help: "How long Snooze waits before the timer or reminder rings again.", unit: "min" },
   "today.cards": { type: "list", def: TODAY_CARDS.map((c) => c.id), of: TODAY_CARDS.map((c) => c.id), scope: "both", page: null, group: "Today",
     label: "Today's cards", help: "Which cards the Today screen shows, top to bottom." },
 };
@@ -2852,8 +2858,44 @@ return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTIN
   const b64ToBytes = (s) => { const p = "=".repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/"));
     return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
   function setBell(on, txt) { bell.classList.toggle("on", on); $("bellState").textContent = txt || (on ? "On" : "Off"); }
+  let nativeAlerts = {};   // what the Android app last said about its alerts
+  // The Android app's alerts: on -> its address at Google goes to the cloud (which then leaves the old web app alone,
+  // so nothing arrives twice); off or blocked -> the cloud forgets it.
+  async function nativeAlertState(d) {
+    nativeAlerts = d;
+    const KEY = "jarvis.fcm", post = (body) => call("/push-native", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    let was = null; try { was = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+    const paired = !!(await authHeaders().catch(() => null));   // not paired (or the demo): show the state, tell the cloud nothing
+    if (d.on && d.token) {
+      setBell(true); $("bellSub").textContent = "On in this app · tap for sounds and switches";
+      if (paired && (!was || was.token !== d.token || Date.now() - was.at > 3 * 86400000)) {
+        try { await post({ token: d.token, app: d.app, version: d.version }); localStorage.setItem(KEY, JSON.stringify({ token: d.token, at: Date.now() })); } catch {}
+      }
+    } else {
+      setBell(false, { blocked: "Blocked", unavailable: "Not set up", error: "Couldn't start" }[d.state] || "Off");
+      $("bellSub").textContent = d.state === "blocked" ? "Blocked in the phone's settings · tap to allow" : "Timers and reminders on this phone";
+      if (paired && was && was.token) { try { await post({ token: was.token, off: true }); localStorage.removeItem(KEY); } catch {} }
+    }
+  }
+  // An alert while the app is open ("alarm": say it) or a tapped alert ("open": go where it points). From the service
+  // worker in the web app, from the Android app as the event "jarvis:native".
+  function alertMessage(d) {
+    if (d && d.type === "open") {
+      const cid = (() => { try { return new URL(d.url, location.href).searchParams.get("call"); } catch { return null; } })();
+      if (cid && window.jarvisShowCall) { window.jarvisShowCall(cid); return; }
+      wantAsk(d.url); runPendingAsk(); return; }
+    if (!d || d.type !== "alarm") return;
+    add("jarvis", "Jarvis", d.body);
+    if (document.visibilityState === "visible" && S.state === "idle") { const v = speaker(++generation); v.say(d.body); v.end();
+      v.finished.then(() => setState("idle")); }
+  }
   async function subscribeAlerts(ask) {
-    if (window.jarvisNative) { setBell(false, "Old app"); if (ask) info("For now, alerts still come from your old Jarvis app, so keep it installed. Alerts in this app are the next step."); return; }
+    if (window.jarvisNative) {   // the Android app shows alerts itself (Google's push service), see nativeAlertState below
+      const N = window.jarvisNative;
+      if (!N.alerts) { setBell(false, "Old app"); if (ask) info("Alerts in this app arrive with its next version: Settings, Jarvis app, tap to update. Until then they come from your old Jarvis app."); return; }
+      if (ask && nativeAlerts.on) N.alertSettings();   // already on: the phone's own page with a switch and a sound per kind
+      else N.alerts(ask ? true : "first");             // "first": on by itself the first time (Android asks its one question)
+      return; }
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) { if (ask) info("This browser can't show alerts."); return; }
     if (ask && Notification.permission === "default") await Notification.requestPermission();
     if (Notification.permission !== "granted") { setBell(false, Notification.permission === "denied" ? "Blocked" : "Off");
@@ -2868,16 +2910,7 @@ return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTIN
   }
   bell.onclick = (e) => { e.preventDefault(); audioCtx(); subscribeAlerts(true).catch((err) => info("Couldn't turn on alerts: " + err.message)); };
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.addEventListener("message", (e) => {
-      if (e.data && e.data.type === "open") {   // notification tapped, app already open
-        const cid = (() => { try { return new URL(e.data.url, location.href).searchParams.get("call"); } catch { return null; } })();
-        if (cid && window.jarvisShowCall) { window.jarvisShowCall(cid); return; }
-        wantAsk(e.data.url); runPendingAsk(); return; }
-      if (!e.data || e.data.type !== "alarm") return;
-      add("jarvis", "Jarvis", e.data.body);
-      if (document.visibilityState === "visible" && S.state === "idle") { const v = speaker(++generation); v.say(e.data.body); v.end();
-        v.finished.then(() => setState("idle")); }
-    });
+    navigator.serviceWorker.addEventListener("message", (e) => alertMessage(e.data));
   }
 
   // ------------------------------------------------------------------ instant talk
@@ -2908,8 +2941,11 @@ return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTIN
     $("nappSub").textContent = `Version ${NATIVE.info.version || "?"} · tap to look for an update`;
     row.onclick = (e) => { e.preventDefault(); $("nappState").textContent = "Checking…"; NATIVE.checkUpdate(); };
     window.addEventListener("jarvis:native", (e) => { const d = e.detail || {};
-      if (d.type === "update") $("nappState").textContent = d.state === "current" ? "Up to date" : d.state === "available" ? `${d.version} ready` : "Couldn't check"; });
-    const passSettings = () => NATIVE.settings({ update_check: window.jarvisCore.get("app.update_check") !== false });
+      if (d.type === "update") $("nappState").textContent = d.state === "current" ? "Up to date" : d.state === "available" ? `${d.version} ready` : "Couldn't check";
+      else if (d.type === "alerts") nativeAlertState(d);
+      else if (d.type === "alarm" || d.type === "open") alertMessage(d); });
+    const passSettings = () => { const g = window.jarvisCore.get; NATIVE.settings({ update_check: g("app.update_check") !== false,
+      ring: g("alerts.ring") !== false, ring_minutes: Number(g("alerts.ring_minutes")) || 2, snooze_minutes: Number(g("alerts.snooze_minutes")) || 5 }); };
     window.addEventListener("jarvis:core", passSettings); passSettings();
   } else if (/Android/i.test(navigator.userAgent) && store.get()) {
     const row = $("nmove"); row.hidden = false;
@@ -7774,7 +7810,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 2753255+changes \u00b7 built 2026-11-30 19:50";
+    const APP_VERSION = "phone 402e4ce+changes \u00b7 built 2026-12-01 07:04";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
@@ -10348,7 +10384,7 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
   (async () => {
     setState("idle");
     if (await authHeaders()) setLink(true, "Online");
-    else { setLink(false, LOGIN_ENABLED ? "Signed out" : "Not paired"); showSignin(true); }
+    else { setLink(false, LOGIN_ENABLED ? "Signed out" : "Not paired"); if (!/money-demo/.test(location.hash)) showSignin(true); }   // the demo needs no pairing: it never calls the cloud
     if ("serviceWorker" in navigator) {
       // updateViaCache "none": the browser always checks sw.js itself for a new version
       navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => reg.update()).catch(() => {});
