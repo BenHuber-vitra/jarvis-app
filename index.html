@@ -1782,6 +1782,34 @@
   #money .setrow .setscope { margin-top: 6px; }
   #money .setrow .setscope select { font-size: 13px; padding: 3px 6px; color: var(--muted); }
 
+  /* The library (Phase B, step 1): the Library page's shelves, rows, what the team asked for, and the Add sheet. */
+  #money .lbtop { margin: 0 0 12px; } #money .lbflash { margin: 0 0 12px; color: var(--th-pale); }
+  #money .lbchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  #money .lbchips button { padding: 7px 13px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.03); color: var(--ink2); font: inherit; font-size: 14px; cursor: pointer; }
+  #money .lbchips button.on { background: rgba(var(--th-a),0.22); border-color: rgba(var(--th-a),0.6); color: var(--ink); }
+  #money .lbrow { cursor: pointer; align-items: flex-start; } #money .lbrow:first-child { border-top: 0; }
+  #money .lbrow b { overflow-wrap: anywhere; } #money .lbrow .meta { white-space: normal; }
+  #money .lbrow .lbsum { color: var(--ink2); margin-top: 3px; line-height: 1.35; } #money .lbrow .lbmeta { font-size: 12.5px; margin-top: 4px; }
+  #money .lbtag { display: inline-block; vertical-align: 2px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; padding: 1px 8px; border-radius: 10px; margin-left: 4px; white-space: nowrap;
+    color: rgb(var(--who, var(--th-a))); border: 1px solid rgba(var(--who, var(--th-a)),0.5); background: rgba(var(--who, var(--th-a)),0.12); }
+  #money .lbwant { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--grid); } #money .label + .lbwant { border-top: 0; }
+  #money .lbwant .grow { flex: 1; min-width: 0; } #money .lbwant b { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+  #money .lbwbtns { display: flex; gap: 8px; margin-top: 8px; } #money .lbwbtns .btn { flex: none; min-width: 0; padding: 7px 16px; font-size: 14px; }
+  #msheet .lbfor { margin: 2px 0 10px; } #msheet .lbfor b { color: var(--ink); }
+  #msheet .lbmodes { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+  #msheet .lbmodes button { padding: 8px 13px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.03); color: var(--ink2); font: inherit; font-size: 14px; cursor: pointer; }
+  #msheet .lbmodes button.on { background: rgba(var(--th-a),0.24); border-color: rgba(var(--th-a),0.65); color: var(--ink); font-weight: 600; }
+  #msheet #lbpane { min-height: 86px; } #msheet #lbpane .meta { margin-top: 8px; line-height: 1.4; white-space: normal; } #msheet #lbpane textarea { width: 100%; }
+  #msheet .lbpick { display: inline-block; cursor: pointer; margin: 0; letter-spacing: 0; font-size: inherit; color: inherit; text-align: center; min-width: 0; }
+  #msheet .lbfind { display: flex; gap: 8px; } #msheet .lbfind input { flex: 1; min-width: 0; } #msheet .lbfind .btn { flex: none; min-width: 0; }
+  #msheet .lbfiles { max-height: 230px; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  #msheet .lbfile { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.03); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+  #msheet .lbfile b { font-weight: 500; overflow-wrap: anywhere; min-width: 0; } #msheet .lbfile .meta { flex: none; margin: 0; font-size: 12.5px; }
+  #msheet .lbfile.on { border-color: rgba(var(--th-a),0.7); background: rgba(var(--th-a),0.18); } #msheet .lbfile:disabled { opacity: 0.45; cursor: default; }
+  #msheet .lbsay { min-height: 18px; margin-top: 8px; color: var(--th-pale); } #msheet .lblink a { color: var(--th-pale); overflow-wrap: anywhere; }
+  #msheet .lbstart { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; color: var(--ink2); max-height: 190px; overflow-y: auto; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--th-line, var(--line)); background: rgba(0,0,0,0.18); }
   /* The team (Phase A, step 3): the Team page's member rows and the member's edit sheet. Faces (.tface) are in menu.css. */
   #money .tmrow { cursor: pointer; align-items: center; gap: 12px; } #money .tmrow.off { opacity: 0.55; }
   #money .tmrow .meta { white-space: normal; } #money .tmrow .tmv { color: var(--th-soft); font-size: 13px; margin-top: 2px; }
@@ -2722,6 +2750,9 @@ const MODULES = [
   { id: "food", name: "Nutrition", side: "personal", focus: "physical", kinds: ["phone", "pc"],
     menu: [{ id: "navFood", label: "Nutrition", sub: "Calories, protein, carbs and fat", at: 20, group: "Physical", area: "personal", book: "food", title: "NUTRITION" }],
     tools: ["food"], today: ["food"] },
+  { id: "library", name: "Library", side: "both", kinds: ["phone", "pc"],
+    menu: [{ id: "navLib", label: "Library", sub: "What the team knows: your files, notes and books", at: 46, area: "main", book: "lib", title: "LIBRARY" }],
+    tools: ["library"], today: [] },
   { id: "cookbook", name: "Cookbook", side: "personal", focus: "physical", kinds: ["phone", "pc"],
     menu: [{ id: "navCook", label: "Cookbook", sub: "Recipes from Claude, cook mode with timers", at: 30, group: "Physical", area: "personal", book: "cook", title: "COOKBOOK" }],
     tools: ["cookbook"], today: [] },
@@ -2818,6 +2849,8 @@ const SETTINGS = {
     label: "Personal sections in the menu", help: "Which parts of your life the Personal menu shows, top to bottom." },
   "team.stay_minutes": { type: "number", def: 3, min: 0, max: 30, scope: "global", page: "team", group: "Talking",
     label: "Stay with the same one for", help: "After you ask for someone by name, or Jarvis brings one in, your next things go to them for this long. 0 = every new thing starts with whoever answers first.", unit: "min" },
+  "library.sources": { type: "choice", def: "always", options: [["always", "Always"], ["asked", "Only when I ask"]], scope: "global", page: "library", group: "Answers",
+    label: "Say where it came from", help: "When an answer uses something from your library, the one answering names it (\"from your squat programme notes\")." },
   "today.cards": { type: "list", def: TODAY_CARDS.map((c) => c.id), of: TODAY_CARDS.map((c) => c.id), scope: "both", page: null, group: "Today",
     label: "Today's cards", help: "Which cards the Today screen shows, top to bottom." },
 };
@@ -3712,6 +3745,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (["alerts", "memory", "rules", "voice"].includes(M.book)) return loadSetPage(M.book);
       if (M.book === "system") return loadSystem();
       if (M.book === "team") return loadTeam();
+      if (M.book === "lib") return loadLibrary();
       if (M.book === "goalsBiz") return loadBiz();
       M.busy = refresh === "force" ? "Syncing with your bank…" : (refresh ? "Checking for new transactions…" : "Loading…");
       M.error = ""; render();
@@ -3740,7 +3774,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       el.querySelectorAll("nav button").forEach((b, i) => { b.style.display = tabs[i] ? "" : "none"; if (tabs[i]) { b.dataset.tab = tabs[i][0]; b.textContent = tabs[i][1]; } });   // screens with fewer than 4 tabs hide the rest
       M.tab = tab;
       $("mtitle").textContent = BOOK_TITLES[M.book] || "";
-      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || M.book === "team" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
+      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || M.book === "team" || M.book === "lib" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
       el.classList.toggle("look", M.book === "look");   // the Colours page lays out its own two halves
       el.classList.toggle("fit", M.book === "fit"); document.body.classList.toggle("fitui", M.book === "fit");   // Workouts' brighter, pinker look
       body.scrollTop = 0; hideTip(); el.classList.add("on");
@@ -5738,6 +5772,7 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
           <div class="grow"><b>${esc(m.name)}</b><div class="meta">${esc(m.role)} · ${esc(m.about.split(":")[0])}</div><div class="meta tmv">${esc(tmVoice(m))}</div></div>
           ${m.on ? `<button class="btn tmtalk" data-talk="${esc(m.id)}">Talk</button>` : `<span class="meta">Off</span>`}</div>`).join("")}</div>
         <div class="note">Tap one to change their name, voice, colour, face and how they talk.</div>
+        <div class="btns" style="margin-top:0"><button class="btn quiet" id="tmlib" type="button">What they know: the Library</button></div>
         <div class="card"><div class="label">Answering</div><div class="sprow setrow"><div class="grow"><b>Who answers first</b>
           <div class="meta">Who you get when you just start talking. The others still come in by name, by topic, or from their section of the menu.</div></div>
           <select id="tmfirst">${on.map((m) => `<option value="${esc(m.id)}" ${m.id === d.team.first ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div></div>
@@ -5746,6 +5781,7 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
       if (SY.boot) wireSettings(body, () => SY.boot, (nb) => { SY.boot = nb; }, renderTeam);
       body.querySelectorAll("[data-talk]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); window.jarvisTeam.talk(b.dataset.talk, biz ? "business" : ""); }));
       body.querySelectorAll("[data-m]").forEach((r) => { r.onclick = () => tmEdit(r.dataset.m); r.onkeydown = (e) => { if (e.key === "Enter") tmEdit(r.dataset.m); }; });
+      $("tmlib").onclick = () => todayGo("lib");
       $("tmfirst").onchange = async () => { let msg = "Saved"; try { tmTake(await tmcall("save", { first: $("tmfirst").value })); } catch (e) { msg = "Couldn't save: " + e.message; } renderTeam(); sv(msg); };
     }
     // His drawing -> a small square JPEG (the middle of the picture), kept with the team.
@@ -5813,6 +5849,282 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
           try { done(await tmcall("save", p), "Saved · from the next reply"); } catch (e) { sheetErr(e.message); }
         };
         if (q("#tmreset")) q("#tmreset").onclick = async () => { try { done(await tmcall("reset", { id }), "Back to how they started"); } catch (e) { sheetErr(e.message); } };
+      });
+    }
+
+    // -------------------------------------------------------------- The library (Jarvis Mk2, Phase B step 1; Ben, 2026-12-01)
+    // Menu > Library: what the team knows about his world. His own files, photographed pages, notes, links and Drive
+    // files, each on the shelf of the member who should know it (everyone can still look at all of it), plus what
+    // the members have asked him for. Book "lib", title LIBRARY, no tabs.
+    // Cloud: /jarvis/library/{data, add, append, page, drive-find, drive-file, get, update, delete, want}
+    // (tools_library.ts). Files are opened HERE, on the device (PDF, Word, EPUB, text), and only their words are sent;
+    // long ones go up in parts. Appended after team.js by app/build.py, so it shares that scope.
+    const LB = { data: null, filter: "", demo: null, flash: "", busy: false };
+    const LB_KIND = { file: "File", photo: "Photo", note: "Note", link: "Link", drive: "From Drive", told: "Told to the team" };
+    const LB_SRC = { pdf: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", pdfWorker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+      word: "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js", zip: "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" };
+    const LB_PART = 300000, LB_MAX = 1450000, LB_SCAN_PAGES = 12, LB_PHOTOS = 20;   // characters per request / in all; pages read off a scan; photos at once
+    function lbDemo(route, p) {   // the demo keeps its own library in this page (nothing leaves it)
+      const day = (n) => new Date(Date.now() - n * 86400000).toISOString();
+      const D = LB.demo = LB.demo || { n: 5, text: {}, wants: [{ id: "w1", member: "scholar", what: "The books you've read this year", at: day(0) }],
+        items: [{ id: "d1", title: "Squat and deadlift programme", kind: "note", member: "coach", source: "", summary: "A 12-week strength block: three days a week, weights and sets for each lift, and how to add weight.", chars: 3100, parts: 3, by: "phone", created_at: day(1) },
+          { id: "d2", title: "Books I've read", kind: "told", member: "scholar", source: "", summary: "A running list of the books you've finished, with a line on what you took from each.", chars: 900, parts: 1, by: "scholar", created_at: day(2) },
+          { id: "d3", title: "Meditations by Marcus Aurelius", kind: "file", member: "scholar", source: "meditations.epub", summary: "The emperor's private notes on duty, self-control and facing what you can't change.", chars: 292000, parts: 198, by: "laptop", created_at: day(6) },
+          { id: "d4", title: "Service list and prices", kind: "drive", member: "all", source: "", summary: "What the business offers and what each service costs, per pane and per job.", chars: 5200, parts: 4, by: "laptop", created_at: day(9) }] };
+      const find = () => D.items.find((x) => x.id === p.id);
+      switch (route) {
+        case "data": return { items: D.items.slice(), wants: D.wants.slice() };
+        case "page": return { text: "Deadlift 3 x 5 at 315. Rest three minutes between sets.\n(A sample: the real app reads the words off your photo.)" };
+        case "drive-find": return { files: [["g1", "Truck checklist", "Google Doc"], ["g2", "2026 goals", "Google Doc"], ["g3", "Price sheet", "Google Sheet"], ["g4", "Intro video", "video"]]
+          .filter((f) => !p.query || f[1].toLowerCase().includes(String(p.query).toLowerCase())).map(([id, name, kind]) => ({ id, name, kind, changed: day(3), ok: kind !== "video" })) };
+        case "drive-file": return { name: "Truck checklist", kind: "Google Doc", text: "Squeegees, razors, hoses, extension pole, towels, ladder.\n(A sample of a Drive file's text.)" };
+        case "add": { const text = String(p.text || (p.kind === "link" ? "The words of that page.\n(A sample: the real app reads the page.)" : ""));
+          const it = { id: "d" + D.n++, title: p.title || (p.kind === "link" ? p.source : text.trim().split("\n")[0].slice(0, 60)) || "Untitled note", kind: p.kind || "note", member: p.member || "all", source: p.source || "",
+            summary: text.replace(/\s+/g, " ").trim().slice(0, 150), chars: text.length, parts: Math.max(1, Math.ceil(text.length / 1500)), by: "demo", created_at: day(0) };
+          D.items.unshift(it); D.text[it.id] = text.slice(0, 1800); return { item: it }; }
+        case "append": { const it = find(); it.chars += String(p.text || "").length; it.parts = Math.ceil(it.chars / 1500); return { item: it }; }
+        case "get": { const it = find(); if (!it) throw new Error("That's no longer in the library."); return { item: it, start: D.text[it.id] || it.summary }; }
+        case "update": { const it = find(); for (const k of ["title", "member", "summary"]) if (p[k] != null) it[k] = p[k]; return { item: it }; }
+        case "delete": D.items = D.items.filter((x) => x.id !== p.id); return { ok: true };
+        case "want": D.wants = D.wants.filter((w) => w.id !== p.id); return { wants: D.wants.slice() };
+      }
+      throw new Error("Unknown library request.");
+    }
+    async function lbcall(route, p) {
+      if (DEMO) return lbDemo(route, p || {});
+      const auth = await authHeaders();
+      if (!auth) { showSignin(true); throw new Error("This device isn't paired."); }
+      const r = await fetch(FN + "/library/" + route, { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify(p || {}) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Library service error (${r.status})`);
+      return j;
+    }
+    const lbMembers = () => window.jarvisTeam.get().members.filter((m) => m.id !== "jarvis");   // Jarvis's own shelf is "everyone"
+    const lbMember = (id) => lbMembers().find((m) => m.id === id) || null;
+    const lbShelf = (id) => (lbMember(id) ? lbMember(id).name : "Everyone");
+    const lbSize = (d) => (d.chars < 2500 ? "short" : `about ${Math.max(1, Math.round(d.chars / 2800))} page${d.chars < 4200 ? "" : "s"}`);
+    const lbDay = (iso) => { const t = new Date(iso); return isNaN(t) ? "" : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: t.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }); };
+    const lbTag = (id) => { const m = lbMember(id), rgb = m && window.jarvisTeam.rgb(m.color); return `<span class="lbtag"${rgb ? ` style="--who:${rgb}"` : ""}>${esc(lbShelf(id))}</span>`; };
+    const lbTidy = (s) => String(s || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    const lbShelves = (picked, auto) => (auto ? `<option value="">Let Jarvis decide</option>` : "") + `<option value="all" ${picked === "all" ? "selected" : ""}>Everyone</option>` +
+      lbMembers().filter((m) => m.on || m.id === picked).map((m) => `<option value="${esc(m.id)}" ${m.id === picked ? "selected" : ""}>${esc(m.name)}</option>`).join("");
+    const lbFlash = (msg) => { LB.flash = msg; clearTimeout(lbFlash.t); lbFlash.t = setTimeout(() => { LB.flash = ""; if ($("lbflash")) $("lbflash").remove(); }, 9000); };
+
+    async function loadLibrary() {
+      M.data = { lib: true }; M.error = ""; render();
+      try { LB.data = await lbcall("data"); if (!SY.boot) SY.boot = await sycall("boot"); } catch (e) { M.error = e.message; }
+      if (M.book === "lib") render();
+    }
+    async function lbRefresh() { try { LB.data = await lbcall("data"); if (M.book === "lib" && !sheet.classList.contains("on")) renderLibrary(); } catch (e) { console.warn("library", e); } }
+    window.addEventListener("jarvis:reply", () => { if (M.book === "lib" && el.classList.contains("on")) setTimeout(lbRefresh, 600); });   // a member kept or asked for something
+    function renderLibrary() {
+      const d = LB.data;
+      if (!d) { body.innerHTML = M.error ? `<div class="note err">${esc(M.error)}</div>` : `<div class="note">Loading…</div>`; return; }
+      const count = (id) => d.items.filter((x) => (lbMember(x.member) ? x.member : "all") === id).length;
+      const shelves = [["all", "For everyone"]].concat(lbMembers().map((m) => [m.id, m.name])).filter(([id]) => count(id));
+      if (LB.filter && !shelves.some(([id]) => id === LB.filter)) LB.filter = "";
+      const list = d.items.filter((x) => !LB.filter || (lbMember(x.member) ? x.member : "all") === LB.filter);
+      body.innerHTML = `<div class="note" style="margin-top:0">What the team knows about your world: your own files, notes and books. Each thing sits on the shelf of the one who should know it, and everyone can still look at all of it.</div>
+        ${M.error ? `<div class="note err">${esc(M.error)}</div>` : ""}
+        ${d.wants.length ? `<div class="card lbwants"><div class="label">They'd like</div>${d.wants.map((w) => { const m = lbMember(w.member) || window.jarvisTeam.get().members[0];
+          return `<div class="lbwant">${faceHtml(m, "mid")}<div class="grow"><b>${esc(w.what)}</b><div class="meta">${esc(m.name)} asked for this</div>
+            <div class="lbwbtns"><button class="btn" data-give="${esc(w.id)}">Add it</button><button class="btn quiet" data-skip="${esc(w.id)}">Not now</button></div></div></div>`; }).join("")}</div>` : ""}
+        <div class="btns lbtop"><button class="btn" id="lbadd">+ Add to the library</button></div>
+        ${LB.flash ? `<div class="note lbflash" id="lbflash">${esc(LB.flash)}</div>` : ""}
+        ${shelves.length > 1 ? `<div class="lbchips"><button class="${LB.filter ? "" : "on"}" data-shelf="">All · ${d.items.length}</button>${shelves.map(([id, name]) =>
+          `<button class="${LB.filter === id ? "on" : ""}" data-shelf="${esc(id)}">${esc(name)} · ${count(id)}</button>`).join("")}</div>` : ""}
+        ${list.length ? `<div class="card lblist">${list.map((x) => `<div class="sprow lbrow" data-doc="${esc(x.id)}" role="button" tabindex="0"><div class="grow"><b>${esc(x.title)}</b> ${lbTag(x.member)}
+          ${x.summary ? `<div class="meta lbsum">${esc(x.summary)}</div>` : ""}<div class="meta lbmeta">${esc(LB_KIND[x.kind] || "Note")} · ${esc(lbSize(x))} · ${esc(lbDay(x.created_at))}</div></div></div>`).join("")}</div>`
+          : `<div class="empty">Nothing here yet. Add a file, a photo of a page, a note, a link or something from your Drive, or just tell one of the team ("here are the books I've read…") and they keep it.</div>`}
+        ${SY.boot ? settingCards("library", SY.boot) : ""}
+        <div class="note">Only you and your team see this. They use it to answer you, and say where an answer came from.</div>
+        <div class="note" id="spnote"></div>`;
+      if (SY.boot) wireSettings(body, () => SY.boot, (nb) => { SY.boot = nb; }, renderLibrary);
+      $("lbadd").onclick = () => lbAdd(null);
+      body.querySelectorAll("[data-shelf]").forEach((b) => (b.onclick = () => { LB.filter = b.dataset.shelf; renderLibrary(); }));
+      body.querySelectorAll("[data-doc]").forEach((r) => { r.onclick = () => lbOpen(r.dataset.doc); r.onkeydown = (e) => { if (e.key === "Enter") lbOpen(r.dataset.doc); }; });
+      body.querySelectorAll("[data-give]").forEach((b) => (b.onclick = () => lbAdd(d.wants.find((w) => w.id === b.dataset.give))));
+      body.querySelectorAll("[data-skip]").forEach((b) => (b.onclick = async () => { try { LB.data.wants = (await lbcall("want", { id: b.dataset.skip })).wants; } catch (e) { M.error = e.message; } renderLibrary(); }));
+    }
+
+    // ---- opening files on the device: only the words go to the cloud
+    const lbLoaded = {};
+    const lbScript = (key) => lbLoaded[key] || (lbLoaded[key] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = LB_SRC[key]; s.onload = res;
+      s.onerror = () => { delete lbLoaded[key]; s.remove(); rej(new Error("Couldn't load the file reader. Check the connection and try again.")); }; document.head.appendChild(s); }));
+    function lbHtmlText(html, xhtml) {
+      let doc = xhtml ? new DOMParser().parseFromString(html, "application/xhtml+xml") : null;
+      if (!doc || doc.getElementsByTagName("parsererror").length) doc = new DOMParser().parseFromString(html, "text/html");
+      doc.querySelectorAll("script,style,nav,noscript,svg,head").forEach((e) => e.remove());
+      doc.querySelectorAll("p,div,h1,h2,h3,h4,h5,h6,li,br,tr,blockquote,section").forEach((e) => e.append("\n"));
+      return lbTidy((doc.querySelector("body") || doc.documentElement).textContent.replace(/[ \t]{2,}/g, " ").replace(/\n[ \t]+/g, "\n"));
+    }
+    function lbShrink(file) {   // a photo of a page -> a JPEG no wider or taller than 1600 px
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(file), im = new Image();
+        im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k));
+          const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); res(cv.toDataURL("image/jpeg", 0.82)); };
+        im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That picture couldn't be opened.")); };
+        im.src = url;
+      });
+    }
+    async function lbPhotos(files, say) {
+      const out = [];
+      for (let i = 0; i < files.length; i++) { say(files.length > 1 ? `Reading page ${i + 1} of ${files.length}…` : "Reading the page…"); out.push((await lbcall("page", { image: await lbShrink(files[i]) })).text || ""); }
+      return lbTidy(out.filter(Boolean).join("\n\n"));
+    }
+    async function lbPdf(bytes, say) {
+      say("Opening the PDF…"); await lbScript("pdf");
+      const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = LB_SRC.pdfWorker;
+      let pdf; try { pdf = await lib.getDocument({ data: bytes }).promise; } catch (e) { throw new Error(/password/i.test(e && e.message) ? "That PDF is locked with a password." : "That PDF couldn't be opened."); }
+      const pages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        if (i % 10 === 1) say(`Reading page ${i} of ${pdf.numPages}…`);
+        const tc = await (await pdf.getPage(i)).getTextContent(); let s = "";
+        for (const it of tc.items) s += (it.str || "") + (it.hasEOL ? "\n" : "");
+        pages.push(s.trim());
+      }
+      const text = pages.filter(Boolean).join("\n\n");
+      if (text.replace(/\s/g, "").length >= 30 * pdf.numPages) return { text };
+      const n = Math.min(pdf.numPages, LB_SCAN_PAGES), read = [];   // a scan: pictures of pages, read like photos
+      for (let i = 1; i <= n; i++) {
+        say(`It's a scan: reading page ${i} of ${n}…`);
+        const page = await pdf.getPage(i), v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2.5, 1500 / Math.max(v0.width, v0.height)) });
+        const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+        read.push((await lbcall("page", { image: cv.toDataURL("image/jpeg", 0.8) })).text || "");
+      }
+      return { text: read.filter(Boolean).join("\n\n"), note: pdf.numPages > n ? `It's a scan, so only its first ${n} pages were read.` : "" };
+    }
+    async function lbEpub(buf, say) {
+      say("Opening the book…"); await lbScript("zip");
+      let zip; try { zip = await window.JSZip.loadAsync(buf); } catch { throw new Error("That EPUB couldn't be opened."); }
+      const read = (p) => { const f = zip.file(p); return f ? f.async("string") : Promise.resolve(""); };
+      const xml = (s) => new DOMParser().parseFromString(s, "application/xml"), tags = (x, n) => [...x.getElementsByTagNameNS("*", n)];
+      const root = tags(xml(await read("META-INF/container.xml")), "rootfile")[0], opfPath = (root && root.getAttribute("full-path")) || "";
+      if (!opfPath) throw new Error("That EPUB couldn't be opened.");
+      const opf = xml(await read(opfPath)), base = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "", href = {};
+      tags(opf, "item").forEach((it) => { href[it.getAttribute("id")] = it.getAttribute("href") || ""; });
+      const first = (n) => ((tags(opf, n)[0] || {}).textContent || "").trim(), refs = tags(opf, "itemref"), parts = [];
+      for (let i = 0; i < refs.length; i++) {
+        if (i % 10 === 0) say(`Reading section ${i + 1} of ${refs.length}…`);
+        let h = (href[refs[i].getAttribute("idref")] || "").split("#")[0]; if (!h) continue;
+        try { h = decodeURIComponent(h); } catch { /* keep it as written */ }
+        const s = await read(base + h); if (s) parts.push(lbHtmlText(s, true));
+      }
+      return { text: parts.filter(Boolean).join("\n\n"), title: first("title") ? first("title") + (first("creator") ? " by " + first("creator") : "") : "" };
+    }
+    /** A file's words: { text, title?, note? }. name decides how it is opened. */
+    async function lbRead(name, blob, say) {
+      const ext = ((String(name).match(/\.([a-z0-9]+)$/i) || [])[1] || "").toLowerCase(), type = blob.type || "";
+      if (ext === "pdf" || type === "application/pdf") return lbPdf(new Uint8Array(await blob.arrayBuffer()), say);
+      if (ext === "docx") { say("Opening the Word file…"); await lbScript("word"); return { text: (await window.mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() })).value }; }
+      if (ext === "epub") return lbEpub(await blob.arrayBuffer(), say);
+      if (/^image\//.test(type) || /^(jpe?g|png|webp|heic|heif)$/.test(ext)) return { text: await lbPhotos([blob], say), photo: true };
+      if (/^(doc|rtf|pages|odt|mobi|azw3?|pptx?|xlsx?|zip)$/.test(ext)) throw new Error("I can't open that kind of file. Save it as a PDF or a Word .docx file and add that.");
+      if (blob.size > 6000000) throw new Error("That file is too big to be a text file.");
+      const s = await blob.text();
+      if ((s.slice(0, 4000).match(/[\u0000-\u0008�]/g) || []).length > 20) throw new Error("I can't read that kind of file. PDFs, Word (.docx), EPUBs and text files work.");
+      return { text: /^x?html?$/.test(ext) ? lbHtmlText(s) : s };
+    }
+    /** Send the words up, in parts when long. meta = { kind, title, source, member }. */
+    async function lbSend(meta, text, say) {
+      text = lbTidy(text);
+      if (!text) throw new Error("There were no words in that to keep.");
+      if (text.length > LB_MAX) throw new Error("That's too long for the library (about 700 pages is the most).");
+      const parts = []; let rest = text;
+      while (rest.length > LB_PART) { let cut = rest.lastIndexOf("\n", LB_PART); if (cut < LB_PART * 0.6) cut = rest.lastIndexOf(" ", LB_PART); if (cut < LB_PART * 0.6) cut = LB_PART; parts.push(rest.slice(0, cut)); rest = rest.slice(cut); }
+      parts.push(rest);
+      say(parts.length > 1 ? `Saving part 1 of ${parts.length}…` : "Saving, and working out where it belongs…");
+      let got = await lbcall("add", { ...meta, text: parts[0], more: parts.length > 1 });
+      try {
+        for (let i = 1; i < parts.length; i++) { say(i < parts.length - 1 ? `Saving part ${i + 1} of ${parts.length}…` : "Saving the last part, and working out where it belongs…");
+          got = await lbcall("append", { id: got.item.id, text: parts[i], more: i < parts.length - 1, member: meta.member }); }
+      } catch (e) { lbcall("delete", { id: got.item.id }).catch(() => {}); throw e; }   // no half-saved files
+      return got.item;
+    }
+
+    // ---- the Add sheet. want = something a member asked for (its shelf is picked, and it leaves the list once given).
+    function lbAdd(want) {
+      const MODES = [["file", "A file"], ["photo", "Photos of pages"], ["note", "A note"], ["link", "A link"], ["drive", "Google Drive"]];
+      const st = { mode: want ? "note" : "file", file: null, pics: [], drive: null };
+      const asker = want && (lbMember(want.member) || window.jarvisTeam.get().members[0]);
+      openSheet(`<h2>Add to the library</h2>${want ? `<div class="meta lbfor">${esc(asker.name)} asked for: <b>${esc(want.what)}</b></div>` : ""}
+        <div class="lbmodes">${MODES.map(([id, name]) => `<button type="button" data-mode="${id}">${esc(name)}</button>`).join("")}</div>
+        <div id="lbpane"></div>
+        <label>Title</label><input id="lbtitle" type="text" maxlength="120" placeholder="Leave empty and Jarvis names it" value="${want ? esc(want.what) : ""}">
+        <label>Whose shelf</label><select id="lbmem">${lbShelves(want && lbMember(want.member) ? want.member : "", true)}</select>
+        <div class="btns"><button class="btn" id="lbgo">Add</button><button class="btn quiet" id="sx">Cancel</button></div><div class="meta lbsay" id="lbsay"></div><div class="err"></div>`, (box) => {
+        const q = (s) => box.querySelector(s), say = (m) => { if (box.isConnected) q("#lbsay").textContent = m; };
+        const pane = () => {
+          box.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === st.mode)); sheetErr("");
+          const P = q("#lbpane");
+          if (st.mode === "file") { P.innerHTML = `<label class="btn quiet lbpick">Choose a file<input type="file" id="lbfile" hidden></label><div class="meta" id="lbpicked">${st.file ? esc(st.file.name) : "A PDF, a Word file (.docx), an EPUB book or a text file. It's opened on this device; only its words are kept."}</div>`;
+            q("#lbfile").onchange = () => { st.file = q("#lbfile").files[0] || null; if (st.file) q("#lbpicked").textContent = st.file.name; }; }
+          else if (st.mode === "photo") { P.innerHTML = `<label class="btn quiet lbpick">Take or choose photos<input type="file" id="lbpics" accept="image/*" multiple hidden></label><div class="meta" id="lbpicked">${st.pics.length ? st.pics.length + " chosen" : "One photo per page; several pages become one thing. Jarvis reads the words off them (handwriting too, if it's clear)."}</div>`;
+            q("#lbpics").onchange = () => { st.pics = [...q("#lbpics").files].slice(0, LB_PHOTOS); q("#lbpicked").textContent = st.pics.length ? `${st.pics.length} photo${st.pics.length === 1 ? "" : "s"} chosen` : ""; }; }
+          else if (st.mode === "note") P.innerHTML = `<textarea id="lbtext" rows="8" placeholder="Type or paste: your notes, the books you've read, a programme, anything worth knowing…"></textarea>`;
+          else if (st.mode === "link") P.innerHTML = `<input id="lburl" type="url" inputmode="url" autocapitalize="off" placeholder="https://…"><div class="meta">Jarvis reads the page's words once and keeps them. A page behind a sign-in can't be read: paste its text as a note instead.</div>`;
+          else { P.innerHTML = `<div class="lbfind"><input id="lbq" type="search" placeholder="Search your Drive by name" enterkeyhint="search"><button class="btn quiet" id="lbfindb" type="button">Find</button></div><div class="lbfiles" id="lbfiles"><div class="meta">Looking at your recent files…</div></div>`;
+            const find = async () => {
+              const F = q("#lbfiles"); F.innerHTML = `<div class="meta">Looking…</div>`;
+              try { const files = (await lbcall("drive-find", { query: q("#lbq").value })).files || []; if (!F.isConnected) return;
+                F.innerHTML = files.length ? files.map((f) => `<button type="button" class="lbfile${st.drive && st.drive.id === f.id ? " on" : ""}" data-f="${esc(f.id)}" ${f.ok ? "" : "disabled"}><b>${esc(f.name)}</b><span class="meta">${esc(f.kind)}${f.ok ? "" : " · can't be read"}</span></button>`).join("")
+                  : `<div class="meta">Nothing by that name.</div>`;
+                F.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { st.drive = files.find((f) => f.id === b.dataset.f); F.querySelectorAll("[data-f]").forEach((x) => x.classList.toggle("on", x === b)); }));
+              } catch (e) { if (F.isConnected) F.innerHTML = `<div class="meta">${esc(e.message)}</div>`; }
+            };
+            q("#lbfindb").onclick = find; q("#lbq").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); find(); } }; find(); }
+        };
+        box.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { if (!LB.busy) { st.mode = b.dataset.mode; pane(); } }));
+        pane();
+        q("#sx").onclick = closeSheet;
+        q("#lbgo").onclick = async () => {
+          if (LB.busy) return;
+          const meta = { title: q("#lbtitle").value.trim(), member: q("#lbmem").value, kind: st.mode, source: "" };
+          let item, extra = "";
+          sheetErr(""); LB.busy = true; q("#lbgo").disabled = true;
+          try {
+            if (st.mode === "note") { if (!q("#lbtext").value.trim()) throw new Error("Write or paste something first."); item = await lbSend(meta, q("#lbtext").value, say); }
+            else if (st.mode === "link") { const url = q("#lburl").value.trim(); if (!/^https?:\/\/\S+\.\S+/i.test(url)) throw new Error("Paste the whole link, starting with https://");
+              say("Reading the page…"); item = (await lbcall("add", { ...meta, source: url })).item; }
+            else if (st.mode === "photo") { if (!st.pics.length) throw new Error("Choose the photos first.");
+              meta.source = `${st.pics.length} photo${st.pics.length === 1 ? "" : "s"}`; item = await lbSend(meta, await lbPhotos(st.pics, say), say); }
+            else if (st.mode === "file") { if (!st.file) throw new Error("Choose a file first.");
+              const r = await lbRead(st.file.name, st.file, say); extra = r.note || ""; if (r.photo) meta.kind = "photo";
+              item = await lbSend({ ...meta, title: meta.title || r.title || st.file.name, source: st.file.name }, r.text, say); }
+            else { if (!st.drive) throw new Error("Pick a file from the list first.");
+              say("Getting it from your Drive…"); const f = await lbcall("drive-file", { id: st.drive.id }); let r = { text: f.text };
+              if (f.text == null) { const bin = atob(f.b64 || ""), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); r = await lbRead(`${f.name}.${f.ext}`, new Blob([bytes]), say); }
+              extra = r.note || ""; item = await lbSend({ ...meta, title: meta.title || r.title || f.name, source: st.drive.id }, r.text, say); }
+            if (want) await lbcall("want", { id: want.id }).catch(() => {});
+            lbFlash(`Added "${item.title}" · on ${item.member === "all" || !lbMember(item.member) ? "everyone's shelf" : lbShelf(item.member) + "'s shelf"}.${extra ? " " + extra : ""}`);
+            LB.busy = false; closeSheet(); LB.filter = ""; await lbRefresh(); if (M.book === "lib") renderLibrary();
+          } catch (e) { say(""); sheetErr(e.message || "That didn't work."); }
+          LB.busy = false; if (box.isConnected && q("#lbgo")) q("#lbgo").disabled = false;
+        };
+      });
+    }
+    // ---- one thing: rename it, move it to another shelf, see how it starts, remove it
+    function lbOpen(id) {
+      const it = LB.data.items.find((x) => x.id === id); if (!it) return;
+      const by = lbMember(it.by) ? ` · kept by ${lbMember(it.by).name}` : "", link = it.kind === "link" && /^https?:\/\//i.test(it.source) ? it.source : "";
+      openSheet(`<h2>${esc(it.title)}</h2><div class="meta">${esc(LB_KIND[it.kind] || "Note")} · ${esc(lbSize(it))} · added ${esc(lbDay(it.created_at))}${esc(by)}</div>
+        ${link ? `<div class="meta lblink"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link.replace(/^https?:\/\//i, "").slice(0, 60))}</a></div>` : it.kind === "file" && it.source ? `<div class="meta">${esc(it.source)}</div>` : ""}
+        <label>Title</label><input id="lbt" type="text" maxlength="120" value="${esc(it.title)}">
+        <label>Whose shelf</label><select id="lbm">${lbShelves(lbMember(it.member) ? it.member : "all", false)}</select>
+        <label>What it is</label><textarea id="lbs" rows="3" maxlength="300">${esc(it.summary)}</textarea>
+        <label>How it starts</label><div class="lbstart" id="lbstart">Loading…</div>
+        <div class="btns"><button class="btn" id="lbsave">Save</button><button class="btn danger" id="lbdel" type="button">Remove</button><button class="btn quiet" id="sx">Close</button></div><div class="err"></div>`, (box) => {
+        const q = (s) => box.querySelector(s);
+        q("#sx").onclick = closeSheet;
+        lbcall("get", { id }).then((g) => { if (box.isConnected) q("#lbstart").textContent = (g.start || "").slice(0, 900) + ((g.start || "").length > 900 || it.chars > 900 ? " …" : ""); })
+          .catch((e) => { if (box.isConnected) q("#lbstart").textContent = e.message; });
+        const done = async (msg) => { closeSheet(); lbFlash(msg); await lbRefresh(); if (M.book === "lib") renderLibrary(); };
+        q("#lbsave").onclick = async () => { try { await lbcall("update", { id, title: q("#lbt").value, member: q("#lbm").value, summary: q("#lbs").value }); await done("Saved."); } catch (e) { sheetErr(e.message); } };
+        q("#lbdel").onclick = async () => {
+          if (!q("#lbdel").dataset.sure) { q("#lbdel").dataset.sure = "1"; q("#lbdel").textContent = "Tap again to remove"; return; }
+          try { await lbcall("delete", { id }); await done(`Removed "${it.title}".`); } catch (e) { sheetErr(e.message); }
+        };
       });
     }
 
@@ -8360,7 +8672,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 900c972 \u00b7 built 2026-12-01 10:00";
+    const APP_VERSION = "phone b3b3cda+changes \u00b7 built 2026-12-01 10:32";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
@@ -10682,6 +10994,7 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
         else if (["alerts", "memory", "rules", "voice"].includes(M.book)) renderSetPage();
         else if (M.book === "system") renderSystem();
         else if (M.book === "team") renderTeam();
+        else if (M.book === "lib") renderLibrary();
         else if (M.book === "costs") renderCosts();
         else if (M.book === "crm") renderCrm();
         else ({ dash: renderDash, spend: renderSpending, recur: renderRecurring, tx: renderTx }[M.tab] || renderDash)();
