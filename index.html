@@ -237,6 +237,15 @@
     color: #fff; font: 600 11px/1 "Orbitron", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; box-shadow: 0 0 18px rgba(var(--th-a),0.25); }
   #botchip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--th-a-hex); box-shadow: 0 0 9px rgba(var(--th-a),0.9); }
   #botchip i { font-style: normal; font-size: 12px; color: var(--th-soft); letter-spacing: 0; }
+  /* a member of the team: their face (a drawing, or the initial) in their colour; --who = "r,g,b" (none = the theme's) */
+  #botchip.member { padding: 4px 10px 4px 4px; border-color: rgba(var(--who, var(--th-a)),0.6); background: rgba(var(--who, var(--th-a)),0.2); box-shadow: 0 0 18px rgba(var(--who, var(--th-a)),0.3); }
+  #botchip.member::before { display: none; }
+  .tface { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; font: 700 13px/1 "Orbitron", sans-serif; letter-spacing: 0;
+    color: #fff; background: radial-gradient(circle at 32% 28%, rgba(var(--who, var(--th-a)),0.95), rgba(var(--who, var(--th-a)),0.45)); border: 1px solid rgba(var(--who, var(--th-a)),0.9);
+    box-shadow: 0 0 10px rgba(var(--who, var(--th-a)),0.45); text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+  .tface img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tface.big { width: 64px; height: 64px; font-size: 28px; }
+  .tface.mid { width: 44px; height: 44px; font-size: 19px; }
   body.bot #botchip { display: flex; animation: dfade 0.25s ease-out; } body.bot header .brand { display: none; }
   #drawer .ditem[hidden], #drawer .dsub[hidden], #drawer .dsect[hidden] { display: none; }
   /* ---------------------------------------------------------------- Money screen */
@@ -1772,6 +1781,24 @@
   #money .setrow .settext { width: 150px; background: rgba(var(--th-input), 0.6); border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 6px; }
   #money .setrow .setscope { margin-top: 6px; }
   #money .setrow .setscope select { font-size: 13px; padding: 3px 6px; color: var(--muted); }
+
+  /* The team (Phase A, step 3): the Team page's member rows and the member's edit sheet. Faces (.tface) are in menu.css. */
+  #money .tmrow { cursor: pointer; align-items: center; gap: 12px; } #money .tmrow.off { opacity: 0.55; }
+  #money .tmrow .meta { white-space: normal; } #money .tmrow .tmv { color: var(--th-soft); font-size: 13px; margin-top: 2px; }
+  #money .tmrow .tmtalk { flex: none; min-width: 0; padding: 8px 16px; font-size: 14px; }
+  #msheet .tmface .btn, #msheet .tmvoice .btn { min-width: 0; }
+  #msheet .tmface { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; } #msheet .tmface .btns { margin: 0; flex-direction: column; gap: 8px; }
+  #msheet .tmup { cursor: pointer; margin: 0; letter-spacing: 0; font-size: inherit; color: inherit; text-align: center; }
+  #msheet #tmcols { align-items: center; margin: 6px 0; } #msheet #tmcols .swatch.on { border-color: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.45); }
+  #msheet #tmcols .tmtheme { background: conic-gradient(var(--th-a-hex), var(--th-core1-hex, var(--th-a-hex)), var(--th-a-hex)); }
+  #msheet #tmcol { width: 44px; height: 38px; padding: 2px; flex: none; }
+  #msheet .tmvoice { display: flex; gap: 8px; align-items: center; } #msheet .tmvoice select { flex: 1; min-width: 0; } #msheet .tmvoice .btn { flex: none; white-space: nowrap; }
+  #msheet .tmdials { margin-top: 14px; border-top: 1px solid var(--grid); padding-top: 10px; } #msheet .tmdials summary { cursor: pointer; color: var(--th-soft); font-size: 15px; padding: 4px 0; }
+  #msheet .persona .pdial { padding: 10px 0 12px; border-top: 1px solid var(--grid); } #msheet .persona .pdial:first-child { border-top: 0; }
+  #msheet .persona .ptop { display: flex; justify-content: space-between; align-items: baseline; } #msheet .persona .pname { font-size: 16px; color: var(--ink); }
+  #msheet .persona .pval { font-size: 14px; color: var(--th-soft); font-variant-numeric: tabular-nums; } #msheet .persona input[type=range] { margin: 12px 0 4px; }
+  #msheet .persona .pends { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink3); letter-spacing: 0.06em; }
+  #msheet .tmon { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--grid); } #msheet .tmon .grow { flex: 1; } #msheet .tmon .meta { margin: 0; }
   /* ================================================================ the talk screen, premium (Ben, 2026-11-21)
      Shared by the phone app (index.template.html) and the laptop window (jarvis/ui/static/index.html): build.py puts it in
      the shared CSS. The shared CSS sits in the middle of each page's own styles, so these rules start with "body" to win.
@@ -1881,6 +1908,10 @@
     body #msheet { background: rgba(2,4,14,0.74); }
     body #mtip { background: rgba(var(--th-nav, 14,16,48),0.97); }
   }
+
+/* The team (Phase A, step 3): a reply given by a member other than Jarvis carries that member's colour (--who = "r,g,b"). */
+body .msg.jarvis.mem .who { color: rgb(var(--who)); }
+body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18), rgba(var(--who),0.05)); border-color: rgba(var(--who),0.38); }
 
   #stage { position: relative; flex: 0 0 42%; min-height: 220px; }
   #core { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -2159,21 +2190,26 @@
 
   // Sentences are spoken one after another while the rest of the reply is still arriving.
   function speaker(gen) {
-    const queue = []; let busy = false, prevText = null, ids = [], done = false, resolveAll;
+    const queue = []; let busy = false, prevText = null, ids = [], done = false, resolveAll, voiceOf = "", shownWho = null;
     const finished = new Promise((r) => (resolveAll = r));
     async function pump() {
       if (busy) return; busy = true;
       while (queue.length && gen === generation) {
-        const text = queue.shift();
-        if (window.jarvisVoice && window.jarvisVoice.spoken === false) continue;   // Settings: "Speak replies" off
+        const { text, who } = queue.shift();
+        // The team: each member has a voice. who = {id, name, color} of the one who said this sentence; the chip and
+        // the core change when that member starts to SPEAK (the words are on screen a little earlier).
+        const show = () => { if (who && who !== shownWho) { shownWho = who; window.dispatchEvent(new CustomEvent("jarvis:who", { detail: who })); } };
+        if (window.jarvisVoice && window.jarvisVoice.spoken === false) { show(); continue; }   // Settings: "Speak replies" off
         try {
+          const wid = (who && who.id) || "";
+          if (wid !== voiceOf) { voiceOf = wid; prevText = null; ids = []; }   // never stitch one voice onto another
           const r = await call("/tts", { method: "POST", headers: { "content-type": "application/json" },
-            body: JSON.stringify({ text, previous_text: prevText, previous_request_ids: ids.slice(-3) }) });
+            body: JSON.stringify({ text, previous_text: prevText, previous_request_ids: ids.slice(-3), who: wid }) });
           const id = r.headers.get("x-request-id"); if (id) ids.push(id);
           prevText = text;
           const audio = await audioCtx().decodeAudioData(await r.arrayBuffer());
           if (gen !== generation) break;
-          setState("speaking");
+          show(); setState("speaking");
           await new Promise((res) => {
             const src = ac.createBufferSource(); src.buffer = audio; src.connect(analyser);
             src.onended = res; playing = src; src.start();
@@ -2185,11 +2221,18 @@
       if (done && !queue.length) resolveAll();
     }
     return {
-      say(t) { if (t.trim()) { queue.push(t.trim()); pump(); } },
+      say(t, who) { if (t.trim()) { queue.push({ text: t.trim(), who: who || null }); pump(); } },
       end() { done = true; if (!busy && !queue.length) resolveAll(); },
       finished,
     };
   }
+  // The demo (#money-demo): window.jarvisDemoWho("coach", "words") shows a reply from that member of the team, as the
+  // cloud would send it (a new bubble under their name, the chip and the core in their colour). Nothing is spoken.
+  if (/money-demo/.test(location.hash)) window.jarvisDemoWho = (id, text) => {
+    const m = window.jarvisTeam.member(id) || window.jarvisTeam.member("jarvis"), d = { id: m.id, name: m.name, color: m.color };
+    const b = add("jarvis", m.name, text || ""); window.jarvisTeam.label(b, d);
+    window.dispatchEvent(new CustomEvent("jarvis:who", { detail: d })); window.dispatchEvent(new Event("jarvis:reply"));
+  };
   function stopAll() {
     generation++;
     if (playing) { try { playing.stop(); } catch {} playing = null; }
@@ -2203,23 +2246,23 @@
     const gen = ++generation;
     add("user", "Ben", text);
     setState("thinking");
-    const body = add("jarvis", "Jarvis", "");
+    let body = add("jarvis", "Jarvis", "");
     const voice = speaker(gen);
-    let pending = "", spokenChars = 0;
+    let pending = "", spokenChars = 0, who = null;   // who = the team member giving the reply (the cloud says; null = not said yet)
     const flush = (final) => {  // first sentence alone (fast start), then sentence groups
       const re = /[^.!?]*[.!?]+["')\]]?(\s|$)/g; let m, cut = 0, chunk = "";
       while ((m = re.exec(pending))) {
         chunk += m[0]; cut = re.lastIndex;
-        if (spokenChars === 0 || chunk.length > 220) { voice.say(chunk); spokenChars += chunk.length; chunk = ""; }
+        if (spokenChars === 0 || chunk.length > 220) { voice.say(chunk, who); spokenChars += chunk.length; chunk = ""; }
       }
-      if (chunk) { voice.say(chunk); spokenChars += chunk.length; }
+      if (chunk) { voice.say(chunk, who); spokenChars += chunk.length; }
       pending = pending.slice(cut);
-      if (final && pending.trim()) { voice.say(pending); pending = ""; }
+      if (final && pending.trim()) { voice.say(pending, who); pending = ""; }
     };
     abortCtl = new AbortController();
     try {
       const r = await call("", { method: "POST", headers: { "content-type": "application/json" }, signal: abortCtl.signal,
-        body: JSON.stringify({ text, tz: TZ, device: (window.jarvisCore && window.jarvisCore.device().id) || "phone", page: (window.jarvisPage && window.jarvisPage()) || "Talk", version: window.JARVIS_VERSION || "", focus: (window.jarvisBot && window.jarvisBot()) || "" }) });   // page + version: for "log a bug" (Feedback & Bugs)
+        body: JSON.stringify({ text, tz: TZ, device: (window.jarvisCore && window.jarvisCore.device().id) || "phone", page: (window.jarvisPage && window.jarvisPage()) || "Talk", version: window.JARVIS_VERSION || "", focus: (window.jarvisBot && window.jarvisBot()) || "", member: (window.jarvisMember && window.jarvisMember()) || "" }) });   // page + version: for "log a bug" (Feedback & Bugs)
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
       let sse = "";
       while (true) {
@@ -2231,6 +2274,12 @@
           const ev = JSON.parse(line.slice(6));
           if (ev.type === "text" && gen === generation) {
             body.textContent += ev.text; logEl.scrollTop = logEl.scrollHeight; pending += ev.text; flush(false);
+          } else if (ev.type === "who" && gen === generation) {
+            // The team: this member gives the reply from here on. Half way (Jarvis brought someone in) what was
+            // said so far goes out in the first one's voice, and the rest gets its own bubble under the new name.
+            if (body.textContent) { flush(true); body = add("jarvis", ev.name || "Jarvis", ""); }
+            who = { id: String(ev.id || "jarvis"), name: String(ev.name || "Jarvis"), color: String(ev.color || "") };
+            if (window.jarvisTeam) window.jarvisTeam.label(body, who); else body.previousElementSibling.textContent = who.name;
           } else if (ev.type === "dial" && /^tel:\+?\d{3,15}$/.test(ev.url || "")) {
             // Calls (2026-11-17): Jarvis opens the dialer with the number in; Ben taps call. The button
             // stays in the transcript in case Android blocks opening the dialer without a tap.
@@ -2520,9 +2569,114 @@ const FOCUSES = [
   { id: "business", name: "Business", side: "business", sub: "VITRA Window Washing", about: "VITRA: customers, money and goals", at: 10, menu: false },
   { id: "comms", name: "Phone & text", side: "both", sub: "Calls, texts and email", about: "calls, texts and email", at: 20, menu: false },
 ];
+// ---------------------------------------------------------------- the team (Phase A, step 3; Ben, 2026-12-01)
+// Jarvis stays the butler; the others are members he brings in by topic, or that Ben asks for by name. Each has a
+// name, a focus, a way of talking (tone + its own personality dials), a voice, a colour and a face. These are the
+// defaults; what Ben changed on the Team page is kept in kv "team" { members: { <id>: { name, tone, dials, voice,
+// color, avatar, on } }, first } and laid over them by teamOf(). A member changes the voice and the expertise only:
+// one memory, one history, the same tools and ask-first gates (tools_team.ts). voice = an ElevenLabs voice id
+// ("" = Jarvis's own); color "" = the app's theme colour. Names are placeholders he renames ("The Scholar", "The Coach").
+// A member inspired by a real person takes the tone only, under its own name, and never claims to be them.
+const TEAM_DIALS = ["humor", "seriousness", "formality", "warmth", "detail", "sarcasm", "directness", "enthusiasm"];
+const TEAM = [
+  { id: "jarvis", name: "Jarvis", role: "The butler", focus: "", side: "both", color: "", voice: "", locked: true,
+    about: "everything else: the day, quick facts and getting things done", tone: "", dials: {} },
+  { id: "scholar", name: "The Scholar", role: "Intellectual", focus: "intellectual", side: "both", color: "#b79cff", voice: "pqHfZKP75CvOlQylNhV4",
+    about: "learning: explaining ideas, books, history, science, how things work",
+    tone: "A scholar: curious and skeptical. He explains from first principles, says what is well established and what is still argued " +
+      "over, questions a shaky assumption (Ben's included) and suggests what to read or try next. Calm, precise, a little dry, never " +
+      "showy. He calls him Ben, not sir.",
+    dials: { formality: 35, detail: 65, humor: 35, directness: 60 } },
+  { id: "coach", name: "The Coach", role: "Physical", focus: "physical", side: "personal", color: "#ff8a3c", voice: "pNInz6obpgDQGcFmaJgB",
+    about: "training, food and recovery: programmes, lifts, what to eat and why",
+    tone: "A strength coach: direct, encouraging, plain gym talk. He looks at Ben's real numbers (workouts, food log, goals, ranks) before " +
+      "giving advice, gives one clear thing to do next, and makes something of a real win. No lectures, no fluff. He calls him Ben, not sir.",
+    dials: { formality: 15, enthusiasm: 80, directness: 80, warmth: 70, detail: 40, humor: 45 } },
+];
+const tidy = (s, max) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+/** What Ben changed about one member, checked (throws with a plain reason). Only real changes are kept. */
+function memberOwn(def, own) {
+  const out = {};
+  if (own.name != null && !def.locked) {   // Jarvis keeps his name (it is also the wake word)
+    const name = tidy(own.name, 30);
+    if (!/[A-Za-z]/.test(name)) throw new Error("A name needs at least one letter.");
+    if (name !== def.name) out.name = name;
+  }
+  if (own.tone != null) { const tone = tidy(own.tone, 700); if (tone !== def.tone) out.tone = tone; }
+  if (own.dials && typeof own.dials === "object") {
+    const d = {};
+    for (const k of TEAM_DIALS) { const n = Number(own.dials[k]); if (Number.isFinite(n)) d[k] = Math.max(0, Math.min(100, Math.round(n))); }
+    out.dials = d;
+  }
+  if (own.voice != null && own.voice !== def.voice) {
+    if (own.voice !== "" && !/^[A-Za-z0-9]{10,40}$/.test(String(own.voice))) throw new Error("That isn't a voice I know.");
+    out.voice = String(own.voice);
+  }
+  if (own.color != null && own.color !== def.color) {
+    if (own.color !== "" && !/^#[0-9a-f]{6}$/i.test(String(own.color))) throw new Error("That isn't a colour.");
+    out.color = String(own.color).toLowerCase();
+  }
+  if (own.avatar != null && own.avatar !== "") {
+    if (!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(String(own.avatar)) || String(own.avatar).length > 90000) throw new Error("That picture is too big, or not a picture.");
+    out.avatar = String(own.avatar);
+  }
+  if (own.on === false && !def.locked) out.on = false;
+  return out;
+}
+/** The team as it is now: the defaults with Ben's changes over them. saved = kv "team" (or nothing). */
+function teamOf(saved) {
+  const mine = (saved && saved.members) || {};
+  const members = TEAM.map((def) => {
+    let own = {};
+    try { own = memberOwn(def, mine[def.id] || {}); } catch { own = {}; }
+    return { ...def, ...own, dials: { ...(def.dials || {}), ...(own.dials || {}) }, avatar: own.avatar || "", on: own.on !== false || !!def.locked };
+  });
+  const first = members.find((m) => m.id === (saved && saved.first) && m.on) ? saved.first : "jarvis";
+  return { members, first };
+}
+/** The member whose field a focus is (the Physical section's bot is The Coach), or null. */
+const memberFor = (team, focus) => (focus && team.members.find((m) => m.on && m.focus === focus)) || null;
+const memberInitial = (m) => (String(m.name).replace(/^the\s+/i, "").match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
+/** Did Ben ask for a member by name? -> its id, or null. The full name anywhere ("ask the coach what to eat"), or the
+ *  name without "the" when he is plainly speaking to them ("coach, ...", "hey coach", "thanks, scholar"). Someone other
+ *  than Jarvis wins over Jarvis ("hey Jarvis, ask the coach"); of two others, the one named last. */
+function teamNamed(text, team) {
+  const t = " " + String(text || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim() + " ";
+  let best = null, jarvis = false;
+  for (const m of team.members) {
+    if (!m.on) continue;
+    const full = m.name.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!full) continue;
+    let at = t.lastIndexOf(" " + full + " ");
+    const short = full.replace(/^the /, "");
+    if (at < 0 && short !== full && short.length > 2) {
+      const esc = short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`(?:^| (?:hey|hi|hello|ok|okay|ask|tell|get|thanks|thank you|morning|night)) ${esc} | ${esc} $`, "g");
+      let hit; while ((hit = re.exec(t))) { at = hit.index; re.lastIndex = hit.index + 1; }
+    }
+    if (at < 0) continue;
+    if (m.id === "jarvis") jarvis = true;
+    else if (!best || at > best.at) best = { id: m.id, at };
+  }
+  return best ? best.id : jarvis ? "jarvis" : null;
+}
+/** What the brain is told when a member other than Jarvis gives a reply. style = that member's own dials in words. */
+function memberNote(m, team, style) {
+  const others = team.members.filter((x) => x.on && x.id !== m.id && x.id !== "jarvis").map((x) => x.name).join(", ") || "none yet";
+  return `This reply is given by ${m.name}, a member of Ben's team (Jarvis is the butler who runs it; the others: ${others}). For this ` +
+    `reply you ARE ${m.name}: speak in the first person as ${m.name}, never as Jarvis, and drop the butler manner. ${m.name}'s field: ` +
+    `${m.about}. How ${m.name} talks: ${m.tone || "plainly and naturally."} Jarvis's personality dials in your instructions do not apply to ` +
+    `${m.name}; ${m.name}'s own style: ${style || "plain and natural"}. Everything else is unchanged: the same memory, tools, honesty and ` +
+    `ask-first rules, and short spoken sentences with no lists. Don't open by saying your name, and never claim to be a real person. ` +
+    `Things Ben asks you to do (a timer, logging a set or a meal) you just do. If he asks about something well outside your field, ` +
+    `hand over with bring_in (jarvis for anything general) instead of answering it yourself.`;
+}
+
 // The assistant of a focus. Until the team has names, voices and faces (Phase A, step 3) each is "<Focus> bot"
 // (Ben, 2026-12-01: "just label them as spiritual bot, mental bot etc.").
-const botName = (f) => f.name + " bot";
+// A focus that has a team member (Physical = The Coach) carries that member's name instead; a renamed member is
+// relabelled on the page from the saved team (menu.js teamApply).
+const botName = (f) => (TEAM.find((m) => m.focus === f.id) || {}).name || f.name + " bot";
 const focusGroup = (id) => id.charAt(0).toUpperCase() + id.slice(1);   // "physical" -> the group "Physical" (#navPhysical, #physicalSub)
 
 // ------------------------------------------------------------------ the menu's drop-down groups
@@ -2582,8 +2736,10 @@ const MODULES = [
   // as the first option"): a row with `bot` opens the talk screen with that one answering (menu.js setBot).
   { id: "team", name: "The team", side: "both", kinds: ["phone", "pc"],
     menu: FOCUSES.filter((f) => f.side !== "both").map((f) => ({ id: "bot" + focusGroup(f.id), label: botName(f), sub: "Talk about " + f.about, at: 0,
-      ...(f.side === "personal" ? { group: focusGroup(f.id), area: "personal" } : { area: "business" }), side: f.side, focus: f.id, bot: f.id })),
-    tools: [], today: [] },
+      ...(f.side === "personal" ? { group: focusGroup(f.id), area: "personal" } : { area: "business" }), side: f.side, focus: f.id, bot: f.id })).concat([
+      { id: "navTeam", label: "The team", sub: "Who's on it: names, voices, faces", at: 45, area: "main", book: "team", title: "THE TEAM" },
+      { id: "navTeamBiz", label: "The team", sub: "Bring one in on the business", at: 5, area: "business", side: "business", book: "team", title: "THE TEAM" }]),
+    tools: ["bring_in"], today: [] },
   { id: "play", name: "Play", side: "personal", focus: "games", kinds: ["phone", "pc"],
     menu: [{ id: "navPlay", label: "Play", sub: "Games, quests and card packs", at: 10, group: "Games", area: "personal", book: "play", title: "PLAY" }],
     tools: [], today: [] },
@@ -2660,6 +2816,8 @@ const SETTINGS = {
   "menu.focuses": { type: "list", def: FOCUSES.filter((f) => f.side === "personal" && f.menu !== false).map((f) => f.id),
     of: FOCUSES.filter((f) => f.side === "personal").map((f) => f.id), scope: "both", page: null, group: "Menu",
     label: "Personal sections in the menu", help: "Which parts of your life the Personal menu shows, top to bottom." },
+  "team.stay_minutes": { type: "number", def: 3, min: 0, max: 30, scope: "global", page: "team", group: "Talking",
+    label: "Stay with the same one for", help: "After you ask for someone by name, or Jarvis brings one in, your next things go to them for this long. 0 = every new thing starts with whoever answers first.", unit: "min" },
   "today.cards": { type: "list", def: TODAY_CARDS.map((c) => c.id), of: TODAY_CARDS.map((c) => c.id), scope: "both", page: null, group: "Today",
     label: "Today's cards", help: "Which cards the Today screen shows, top to bottom." },
 };
@@ -2825,7 +2983,7 @@ function menuState(title, hiddenModules, focuses, bot) {
   return { cur, open, gone, page, settings: page === "set", order };
 }
 
-return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, botName, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, botNote, menuHtml, menuState };
+return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberOwn, teamOf, memberFor, memberInitial, teamNamed, memberNote, botName, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, botNote, menuHtml, menuState };
 
   })();
   $("dmain").insertAdjacentHTML("beforeend", CORE.menuHtml("main"));
@@ -2993,27 +3151,111 @@ return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, botName, focusGroup, MENU
   coverCheck();
   // money.js wires the money screens.
   // "Jarvis" = the talk screen: close whatever screen is on top of it.
-  $("navJarvis").onclick = (e) => { e.preventDefault(); nav.home(); setBot(""); };
-  // ------------------------------------------------------------------ each section's assistant
+  $("navJarvis").onclick = (e) => { e.preventDefault(); nav.home(); backToJarvis(); };
+  // ------------------------------------------------------------------ each section's assistant, and the team
   // The first row of every section is its bot (Ben, 2026-12-01). Tapping it opens the talk screen with that one
-  // answering: the header shows who (a chip in place of the name), the phone sends `focus` with each request (window.jarvisBot) and the laptop
-  // window tells its Jarvis (the page listens for "jarvis:bot"). "Jarvis" in the menu, or the chip's x, goes back.
-  // Kept for this visit only (sessionStorage), so a fresh open is always Jarvis.
-  let bot = ""; try { bot = sessionStorage.getItem("jarvis.bot") || ""; } catch {}
+  // answering: the header shows who (a chip in place of the name), the phone sends `focus` with each request
+  // (window.jarvisBot) and the laptop window tells its Jarvis (the page listens for "jarvis:bot"). "Jarvis" in the
+  // menu, or the chip's x, goes back. Kept for this visit only (sessionStorage), so a fresh open is always Jarvis.
+  //
+  // The team (Phase A, step 3): Jarvis the butler, The Scholar, The Coach (core_calc.js TEAM + what Ben changed on
+  // the Team page; cloud route team/data, kept on the device so names, colours and faces are there at once). A
+  // section whose focus has a member is answered by that member (Physical = The Coach). Who is talking comes from
+  // the cloud with every reply (the page dispatches "jarvis:who" {id, name, color}); the chip shows that member's
+  // face and the core takes their colour (--who-core, read by the animation's themeCore).
+  //   bot  = the section he opened ("" = none)        want = a member picked on the Team page ("Talk")
+  //   who  = the member who gave the last reply       back = he tapped back to Jarvis while a member was still
+  //          (kept while the cloud would still send          "staying" in the cloud: the next request says so
+  //          his next thing to them)
+  let bot = "", want = "", who = "", back = false, whoT = 0;
+  try { bot = sessionStorage.getItem("jarvis.bot") || ""; want = sessionStorage.getItem("jarvis.member") || ""; } catch {}
+  const TEAM_KEY = "jarvis.team";
+  let team = CORE.teamOf({});
   const botOf = (id) => CORE.FOCUSES.find((f) => f.id === id) || null;
+  const member = (id) => team.members.find((m) => m.id === id && m.on) || null;
+  const botLabel = (f) => (CORE.memberFor(team, f.id) || {}).name || f.name + " bot";
+  const rgbOf = (hex) => (/^#[0-9a-f]{6}$/i.test(hex || "") ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",") : "");
+  const tEsc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // A member's face: his drawing if he uploaded one, else the initial in the member's colour.
+  const faceHtml = (m, cls) => `<span class="tface ${cls || ""}"${rgbOf(m.color) ? ` style="--who:${rgbOf(m.color)}"` : ""}>` +
+    (/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(m.avatar || "") ? `<img src="${m.avatar}" alt="">` : tEsc(CORE.memberInitial(m))) + `</span>`;
   const chip = document.createElement("button"); chip.id = "botchip"; chip.type = "button"; menuBtn.parentNode.appendChild(chip);   // in the header, where the name is
+  const baseMember = () => (want && member(want)) || (bot && CORE.memberFor(team, bot)) || null;
+  const shown = () => (who && who !== "jarvis" && member(who)) || baseMember();
   window.jarvisBot = () => bot;
-  window.jarvisBotInfo = () => { const f = botOf(bot); return f ? { focus: f.id, name: CORE.botName(f), about: f.about } : null; };
-  function setBot(id) {
-    const f = botOf(id); bot = f ? f.id : "";
-    try { sessionStorage.setItem("jarvis.bot", bot); } catch {}
-    chip.innerHTML = f ? `<span></span><i aria-hidden="true">✕</i>` : ""; if (f) chip.firstChild.textContent = CORE.botName(f);
-    document.body.classList.toggle("bot", !!f); chip.setAttribute("aria-label", f ? `Talking to the ${CORE.botName(f)}. Tap to go back to Jarvis.` : "");
-    window.dispatchEvent(new CustomEvent("jarvis:bot", { detail: window.jarvisBotInfo() }));
+  window.jarvisMember = () => (want && member(want) ? want : back ? "jarvis" : "");
+  window.jarvisBotInfo = () => {
+    const f = botOf(bot), m = want ? member(want) : null;
+    if (!f && !m) return back ? { focus: "", name: "Jarvis", about: "everything", member: "jarvis" } : null;
+    return { focus: f ? f.id : "", name: m ? m.name : botLabel(f), about: f ? f.about : m.about, member: m ? m.id : "" };
+  };
+  function whoDraw() {
+    const m = shown(), f = botOf(bot), label = m ? m.name : f ? botLabel(f) : "", c = m ? rgbOf(m.color) : "";
+    chip.innerHTML = label ? `${m ? faceHtml(m) : ""}<span>${tEsc(label)}</span><i aria-hidden="true">✕</i>` : "";
+    chip.classList.toggle("member", !!m);
+    if (c) chip.style.setProperty("--who", c); else chip.style.removeProperty("--who");
+    chip.setAttribute("aria-label", label ? `Talking to ${label}. Tap to go back to Jarvis.` : "");
+    document.body.classList.toggle("bot", !!label);
+    const root = document.documentElement;   // the core takes the member's colour (themeCore watches this style)
+    if (c && root.style.getPropertyValue("--who-core") !== c) root.style.setProperty("--who-core", c);
+    else if (!c && root.style.getPropertyValue("--who-core")) root.style.removeProperty("--who-core");
   }
-  chip.onclick = () => setBot("");
+  function tell() { try { sessionStorage.setItem("jarvis.bot", bot); sessionStorage.setItem("jarvis.member", want); } catch {}
+    whoDraw(); window.dispatchEvent(new CustomEvent("jarvis:bot", { detail: window.jarvisBotInfo() })); }
+  function setBot(id) { const f = botOf(id); bot = f ? f.id : ""; want = ""; who = ""; back = false; clearTimeout(whoT); tell(); }
+  // Back to Jarvis. If a member gave the last reply, the cloud would still send the next thing to them: say so once.
+  function backToJarvis() { back = !!(who && who !== "jarvis"); bot = ""; want = ""; who = ""; clearTimeout(whoT); tell(); }
+  // The Team page's "Talk": that member answers until he goes back (focus = "business" from the Business page's row).
+  function talkTo(id, focus) {
+    if (id === "jarvis" || !member(id)) { backToJarvis(); if (botOf(focus)) { bot = focus; tell(); } return; }
+    bot = botOf(focus) ? focus : ""; want = id; who = ""; back = false; clearTimeout(whoT); tell();
+  }
+  chip.onclick = backToJarvis;
   for (const it of CORE.menuItems()) if (it.bot && $(it.id)) $(it.id).onclick = (e) => { e.preventDefault(); nav.home(); setBot(it.bot); };
-  setBot(bot);
+  // The cloud says who gives each reply (and who takes it over half way).
+  window.addEventListener("jarvis:who", (e) => {
+    const d = e.detail || {}, was = back;
+    who = String(d.id || ""); back = false; clearTimeout(whoT); whoDraw();
+    if (was) window.dispatchEvent(new CustomEvent("jarvis:bot", { detail: window.jarvisBotInfo() }));
+  });
+  // After the reply the member stays on screen for as long as the cloud keeps sending things to them (the setting
+  // "team.stay_minutes"); inside a section or with someone picked, that one comes back straight away.
+  window.addEventListener("jarvis:reply", () => {
+    clearTimeout(whoT); if (!who || who === "jarvis") return;
+    const mins = bot || want ? 0 : Number(core.settings["team.stay_minutes"] ?? 3);
+    whoT = setTimeout(() => { who = ""; whoDraw(); }, Math.max(20000, mins * 60000));
+  });
+  // Names on the menu's rows follow the team (a renamed Coach renames the Physical section's first row).
+  function teamApply() {
+    for (const it of CORE.menuItems()) { const f = it.bot && botOf(it.bot), row = f && $(it.id), sp = row && row.querySelector("span");
+      if (sp && sp.firstChild && sp.firstChild.nodeType === 3) sp.firstChild.nodeValue = botLabel(f); }
+    whoDraw();
+  }
+  function teamSet(t, keep) {
+    if (!t || !Array.isArray(t.members)) return;
+    team = t; if (keep !== false) try { localStorage.setItem(TEAM_KEY, JSON.stringify(t)); } catch {}
+    teamApply(); window.dispatchEvent(new CustomEvent("jarvis:team"));
+  }
+  async function teamLoad() {
+    if (CORE_DEMO) return;
+    try {
+      const auth = await authHeaders(); if (!auth) return;
+      const r = await fetch(FN + "/team/data", { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: "{}" });
+      if (r.ok) teamSet((await r.json()).team);
+    } catch { /* offline: what we had */ }
+  }
+  // For the pages: the team, a member's face, the name on a reply's bubble, and "Talk".
+  window.jarvisTeam = { get: () => team, set: teamSet, member, face: faceHtml, rgb: rgbOf, talk: (id, focus) => { nav.home(); talkTo(id, focus); }, refresh: teamLoad,
+    talking: () => { const m = shown(); return m ? m.id : "jarvis"; },
+    // body = a reply bubble's text element (its label is the element before it); d = {id, name, color}
+    label(body, d) {
+      const w = body && body.previousElementSibling, m = member(d && d.id), name = (d && d.name) || (m && m.name) || "Jarvis", c = rgbOf((d && d.color) || (m && m.color) || "");
+      if (!w) return;
+      if (w.firstChild && w.firstChild.nodeType === 3) w.firstChild.nodeValue = name; else w.insertBefore(document.createTextNode(name), w.firstChild);
+      const msg = body.parentElement; msg.classList.toggle("mem", !!c); if (c) msg.style.setProperty("--who", c); else msg.style.removeProperty("--who");
+    } };
+  if (!CORE_DEMO) { try { const t = JSON.parse(localStorage.getItem(TEAM_KEY) || "null"); if (t) teamSet(t, false); } catch {} setTimeout(teamLoad, 0); }
+  tell();
   let swipeX = null;   // swipe the drawer left to close it
   drawer.addEventListener("touchstart", (e) => { swipeX = e.touches[0].clientX; }, { passive: true });
   drawer.addEventListener("touchend", (e) => { if (swipeX !== null && swipeX - e.changedTouches[0].clientX > 60) setMenu(false); swipeX = null; });
@@ -3469,6 +3711,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (M.book === "look") { M.data = { look: true }; return render(); }
       if (["alerts", "memory", "rules", "voice"].includes(M.book)) return loadSetPage(M.book);
       if (M.book === "system") return loadSystem();
+      if (M.book === "team") return loadTeam();
       if (M.book === "goalsBiz") return loadBiz();
       M.busy = refresh === "force" ? "Syncing with your bank…" : (refresh ? "Checking for new transactions…" : "Loading…");
       M.error = ""; render();
@@ -3497,7 +3740,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       el.querySelectorAll("nav button").forEach((b, i) => { b.style.display = tabs[i] ? "" : "none"; if (tabs[i]) { b.dataset.tab = tabs[i][0]; b.textContent = tabs[i][1]; } });   // screens with fewer than 4 tabs hide the rest
       M.tab = tab;
       $("mtitle").textContent = BOOK_TITLES[M.book] || "";
-      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
+      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || M.book === "team" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
       el.classList.toggle("look", M.book === "look");   // the Colours page lays out its own two halves
       el.classList.toggle("fit", M.book === "fit"); document.body.classList.toggle("fitui", M.book === "fit");   // Workouts' brighter, pinker look
       body.scrollTop = 0; hideTip(); el.classList.add("on");
@@ -3520,6 +3763,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (!it.book || !$(it.id)) continue;
       $(it.id).onclick = (e) => { e.preventDefault();
         if (it.book === "fb") { if (M.book !== "fb" || !el.classList.contains("on")) FBS.from = window.jarvisPage(); FBS.sent = null; }   // remember where he was
+        if (it.book === "team") TM.side = it.side === "business" ? "business" : "";   // the Business page's row: "Talk" brings them in on the business
         goBook(it.book); };
     }
     $("mmenu").onclick = (e) => { e.preventDefault(); setMenu(true); };
@@ -5437,6 +5681,138 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
         box.querySelector("#sx").onclick = closeSheet;
         const save = async () => { try { SY.boot = await sycall("device", { id: d.id, name: box.querySelector("#dn").value }); closeSheet(); renderSystem(); } catch (e) { sheetErr(e.message); } };
         box.querySelector("#ds").onclick = save; box.querySelector("#dn").onkeydown = (e) => { if (e.key === "Enter") save(); };
+      });
+    }
+
+    // -------------------------------------------------------------- The team (Jarvis Mk2, Phase A step 3; Ben, 2026-12-01)
+    // Menu > The team (also first on the Business page): who is on the team, and for each one a name, a voice, a
+    // colour, a face (his own drawing, or the initial) and how they talk. Book "team", title THE TEAM, no tabs.
+    // Data: cloud route /jarvis/team/{data, save, reset, voices} (tools_team.ts); the members' defaults and rules are
+    // in core_calc.js (TEAM). The rest of the app follows through teamSet() in menu.js (menu rows, the chip, the core's
+    // colour). Appended to settings.js by app/build.py, so it shares that scope (esc, openSheet, toggle, settingCards).
+    const TM = { data: null, voices: null, side: "", demo: null, audio: null };
+    const TM_COLORS = ["#b79cff", "#ff8a3c", "#4fd8ff", "#5be39a", "#ff5f7a", "#ffd24a", "#7aa2ff", "#ff7ad9"];
+    const TM_DEMO_VOICES = [["pazEzxY8Wisqz88CJBKp", "J.A.R.V.I.S", "Your own", true], ["pqHfZKP75CvOlQylNhV4", "Bill", "Wise, Mature, Balanced"], ["pNInz6obpgDQGcFmaJgB", "Adam", "Dominant, Firm"],
+      ["JBFqnCBsd6RMkjVDRZzb", "George", "Warm, Captivating Storyteller"], ["nPczCjzI2devNBz1zQrb", "Brian", "Deep, Resonant and Comforting"], ["onwK4e9ZLuTAKqWW03F9", "Daniel", "Steady Broadcaster"]]
+      .map(([id, name, about, own]) => ({ id, name, about, preview: "", own: !!own }));
+    const TM_TRAITS = [["humor", "Humor", "Dry", "Funny"], ["seriousness", "Seriousness", "Light", "Serious"], ["formality", "Formality", "Casual", "Formal"], ["warmth", "Warmth", "Cool", "Warm"],
+      ["detail", "Detail", "Brief", "Thorough"], ["sarcasm", "Sarcasm", "None", "Plenty"], ["directness", "Directness", "Gentle", "Blunt"], ["enthusiasm", "Enthusiasm", "Calm", "Upbeat"]]
+      .map(([key, name, lo, hi]) => ({ key, name, lo, hi }));
+    function tmDemo(route, p) {   // the demo keeps its own team in this page (nothing leaves it)
+      const D = TM.demo = TM.demo || { members: {}, first: "jarvis" };
+      if (route === "voices") return { voices: TM_DEMO_VOICES };
+      if (typeof p.first === "string") D.first = p.first;
+      if (p.id != null) {
+        const def = CORE.TEAM.find((m) => m.id === p.id);
+        if (route === "reset") delete D.members[def.id];
+        else { const own = { ...(D.members[def.id] || {}) }; for (const k of ["name", "tone", "dials", "voice", "color", "avatar", "on"]) if (k in p) own[k] = p[k];
+          D.members[def.id] = CORE.memberOwn(def, own); }
+      }
+      return { team: CORE.teamOf(D), now: null, traits: TM_TRAITS,
+        defaults: Object.fromEntries(CORE.TEAM.map((m) => [m.id, { name: m.name, tone: m.tone, dials: m.dials || {}, voice: m.voice, color: m.color }])) };
+    }
+    async function tmcall(route, p) {
+      if (DEMO) return tmDemo(route, p || {});
+      const auth = await authHeaders();
+      if (!auth) { showSignin(true); throw new Error("This device isn't paired."); }
+      const r = await fetch(FN + "/team/" + route, { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify(p || {}) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Team service error (${r.status})`);
+      return j;
+    }
+    const tmTake = (got) => { TM.data = got; teamSet(got.team, !DEMO); };   // the whole app follows (menu.js)
+    async function loadTeam() {
+      M.data = { team: true }; M.error = ""; render();
+      try { tmTake(await tmcall("data")); if (!SY.boot) SY.boot = await sycall("boot"); } catch (e) { M.error = e.message; }
+      if (M.book === "team") render();
+      if (!TM.voices) tmcall("voices").then((v) => { TM.voices = v.voices || []; if (M.book === "team" && !sheet.classList.contains("on")) render(); }).catch(() => {});
+    }
+    const tmVoice = (m) => { const v = (TM.voices || []).find((x) => x.id === m.voice); return !m.voice ? "Jarvis's own voice" : v ? "Voice: " + v.name : ""; };
+    function renderTeam() {
+      const d = TM.data;
+      if (!d) { body.innerHTML = M.error ? `<div class="note err">${esc(M.error)}</div>` : `<div class="note">Loading…</div>`; return; }
+      const biz = TM.side === "business", on = d.team.members.filter((m) => m.on);
+      body.innerHTML = `<div class="note" style="margin-top:0">${biz ? "Bring one of them in on the business: tap Talk, and they answer for that side of your life."
+          : "Jarvis runs the team. He brings the others in when it's their field, or when you ask for one by name."} Same memory and the same ask-first rules for all of them: only the voice and the expertise change.</div>
+        <div class="card tmlist">${d.team.members.map((m) => `<div class="sprow tmrow${m.on ? "" : " off"}" data-m="${esc(m.id)}" role="button" tabindex="0">${faceHtml(m, "mid")}
+          <div class="grow"><b>${esc(m.name)}</b><div class="meta">${esc(m.role)} · ${esc(m.about.split(":")[0])}</div><div class="meta tmv">${esc(tmVoice(m))}</div></div>
+          ${m.on ? `<button class="btn tmtalk" data-talk="${esc(m.id)}">Talk</button>` : `<span class="meta">Off</span>`}</div>`).join("")}</div>
+        <div class="note">Tap one to change their name, voice, colour, face and how they talk.</div>
+        <div class="card"><div class="label">Answering</div><div class="sprow setrow"><div class="grow"><b>Who answers first</b>
+          <div class="meta">Who you get when you just start talking. The others still come in by name, by topic, or from their section of the menu.</div></div>
+          <select id="tmfirst">${on.map((m) => `<option value="${esc(m.id)}" ${m.id === d.team.first ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div></div>
+        ${SY.boot ? settingCards("team", SY.boot) : ""}
+        <div class="note" id="spnote"></div>`;
+      if (SY.boot) wireSettings(body, () => SY.boot, (nb) => { SY.boot = nb; }, renderTeam);
+      body.querySelectorAll("[data-talk]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); window.jarvisTeam.talk(b.dataset.talk, biz ? "business" : ""); }));
+      body.querySelectorAll("[data-m]").forEach((r) => { r.onclick = () => tmEdit(r.dataset.m); r.onkeydown = (e) => { if (e.key === "Enter") tmEdit(r.dataset.m); }; });
+      $("tmfirst").onchange = async () => { let msg = "Saved"; try { tmTake(await tmcall("save", { first: $("tmfirst").value })); } catch (e) { msg = "Couldn't save: " + e.message; } renderTeam(); sv(msg); };
+    }
+    // His drawing -> a small square JPEG (the middle of the picture), kept with the team.
+    function tmShrink(file) {
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(file), im = new Image();
+        im.onload = () => { const side = Math.min(im.width, im.height), cv = document.createElement("canvas"); cv.width = cv.height = Math.min(256, side);
+          const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);   // a drawing on a see-through background gets paper behind it
+          g.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+          let q = 0.86, out = cv.toDataURL("image/jpeg", q); while (out.length > 80000 && q > 0.35) { q -= 0.12; out = cv.toDataURL("image/jpeg", q); }
+          out.length > 88000 ? rej(new Error("That picture is too big.")) : res(out); };
+        im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That file isn't a picture.")); };
+        im.src = url;
+      });
+    }
+    function tmEdit(id) {
+      const d = TM.data, m = d.team.members.find((x) => x.id === id), jar = !!m.locked;
+      const w = { name: m.name, tone: m.tone, dials: { ...m.dials }, voice: m.voice, color: m.color, avatar: m.avatar, on: m.on };   // what is being changed
+      const word = (v, t) => (v <= 15 ? "Very " + t.lo.toLowerCase() : v < 41 ? t.lo : v < 60 ? "Normal" : v < 85 ? t.hi : "Very " + t.hi.toLowerCase());
+      const dial = (t) => { const v = w.dials[t.key] ?? 50; return `<div class="pdial"><div class="ptop"><span class="pname">${esc(t.name)}</span><span class="pval" id="tmv-${t.key}">${v} · ${esc(word(v, t))}</span></div>
+        <input type="range" min="0" max="100" step="5" value="${v}" data-tmdial="${t.key}" aria-label="${esc(t.name)}"><div class="pends"><span>${esc(t.lo)}</span><span>${esc(t.hi)}</span></div></div>`; };
+      const cols = (jar ? [""] : []).concat(TM_COLORS, w.color && !TM_COLORS.includes(w.color) ? [w.color] : []);
+      openSheet(`<h2>${esc(m.name)}</h2><div class="meta">${esc(m.role)} · ${esc(m.about)}</div>
+        <div class="tmface"><span id="tmf"></span><div class="btns"><label class="btn quiet tmup">Upload a drawing<input type="file" id="tmpic" accept="image/*" hidden></label>
+          <button class="btn quiet" id="tmnopic" type="button">Use the letter</button></div></div>
+        ${jar ? `<div class="meta">Jarvis keeps his name: it is also the word that wakes him.</div>` : `<label>Name</label><input id="tmname" type="text" maxlength="30" value="${esc(w.name)}">`}
+        <label>Colour</label><div class="swatches" id="tmcols">${cols.map((c) => `<button type="button" class="swatch${c ? "" : " tmtheme"}" data-col="${c}" style="${c ? `background:${c}` : ""}" aria-label="${c || "Your colour theme"}"></button>`).join("")}
+          <input type="color" id="tmcol" value="${/^#[0-9a-f]{6}$/i.test(w.color) ? w.color : "#4fd8ff"}" aria-label="Any colour"></div>
+        <label>Voice</label><div class="tmvoice"><select id="tmvoice"><option value="${esc(w.voice)}">Loading the voices…</option></select><button class="btn quiet" id="tmhear" type="button">▶ Listen</button></div>
+        ${jar ? `<div class="meta" style="margin-top:14px">How Jarvis talks is set on the Personality page.</div><div class="btns" style="margin-top:0"><button class="btn quiet" id="tmpers" type="button">Personality dials</button></div>`
+          : `<label>How they talk</label><textarea id="tmtone" rows="5" maxlength="700">${esc(w.tone)}</textarea>
+             <details class="tmdials"><summary>Their personality dials</summary><div class="persona">${d.traits.map(dial).join("")}</div></details>
+             <div class="sprow tmon"><div class="grow"><b>On the team</b><div class="meta">Off = Jarvis answers their field himself.</div></div>${toggle("tmon", w.on)}</div>`}
+        <div class="btns"><button class="btn" id="tmsave">Save</button>${jar ? "" : `<button class="btn quiet" id="tmreset" type="button">Back to how they started</button>`}<button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`, (box) => {
+        const q = (s) => box.querySelector(s);
+        const face = () => { q("#tmf").innerHTML = faceHtml({ ...m, name: (q("#tmname") && q("#tmname").value) || m.name, color: w.color, avatar: w.avatar }, "big"); q("#tmnopic").hidden = !w.avatar;
+          box.querySelectorAll("[data-col]").forEach((b) => b.classList.toggle("on", b.dataset.col === w.color)); };
+        face();
+        q("#sx").onclick = closeSheet;
+        q("#tmpic").onchange = async () => { const f = q("#tmpic").files[0]; if (!f) return; try { w.avatar = await tmShrink(f); sheetErr(""); face(); } catch (e) { sheetErr(e.message); } };
+        q("#tmnopic").onclick = () => { w.avatar = ""; face(); };
+        if (q("#tmname")) q("#tmname").oninput = face;
+        box.querySelectorAll("[data-col]").forEach((b) => (b.onclick = () => { w.color = b.dataset.col; face(); }));
+        q("#tmcol").oninput = () => { w.color = q("#tmcol").value.toLowerCase(); face(); };
+        // voices: his own first, then the rest by name
+        const fill = () => { const list = (TM.voices || []).slice().sort((a, b) => (b.own - a.own) || a.name.localeCompare(b.name));
+          q("#tmvoice").innerHTML = `<option value="">Jarvis's own voice</option>` + list.map((v) => `<option value="${esc(v.id)}">${esc(v.name)}${v.about ? " · " + esc(v.about) : ""}</option>`).join("") +
+            (w.voice && !list.some((v) => v.id === w.voice) ? `<option value="${esc(w.voice)}">The one chosen now</option>` : "");
+          q("#tmvoice").value = w.voice; };
+        if (TM.voices) fill(); else tmcall("voices").then((v) => { TM.voices = v.voices || []; if (box.isConnected) fill(); }).catch((e) => { if (box.isConnected) sheetErr(e.message); });
+        q("#tmvoice").onchange = () => { w.voice = q("#tmvoice").value; };
+        q("#tmhear").onclick = () => {   // the voice's own sample (ElevenLabs), not a sentence of theirs
+          const v = (TM.voices || []).find((x) => x.id === (w.voice || "pazEzxY8Wisqz88CJBKp"));
+          if (TM.audio) { TM.audio.pause(); TM.audio = null; }
+          if (!v || !v.preview) return sheetErr(DEMO ? "Samples play in the real app." : "There's no sample for that voice.");
+          sheetErr(""); TM.audio = new Audio(v.preview); TM.audio.play().catch(() => sheetErr("Couldn't play the sample."));
+        };
+        box.querySelectorAll("[data-tmdial]").forEach((r) => { const t = d.traits.find((x) => x.key === r.dataset.tmdial);
+          r.oninput = () => { w.dials[t.key] = +r.value; q("#tmv-" + t.key).textContent = `${r.value} · ${word(+r.value, t)}`; }; });
+        if (q("#tmpers")) q("#tmpers").onclick = () => { closeSheet(); goBook("persona"); };
+        const done = (got, msg) => { if (TM.audio) { TM.audio.pause(); TM.audio = null; } tmTake(got); closeSheet(); renderTeam(); sv(msg); };
+        q("#tmsave").onclick = async () => {
+          const p = { id, voice: w.voice, color: w.color, avatar: w.avatar };
+          if (!jar) Object.assign(p, { name: q("#tmname").value, tone: q("#tmtone").value, dials: w.dials, on: q("#tmon").checked });
+          try { done(await tmcall("save", p), "Saved · from the next reply"); } catch (e) { sheetErr(e.message); }
+        };
+        if (q("#tmreset")) q("#tmreset").onclick = async () => { try { done(await tmcall("reset", { id }), "Back to how they started"); } catch (e) { sheetErr(e.message); } };
       });
     }
 
@@ -7984,7 +8360,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone f4d178f+changes \u00b7 built 2026-12-01 09:10";
+    const APP_VERSION = "phone 900c972 \u00b7 built 2026-12-01 10:00";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
@@ -10305,6 +10681,7 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
         else if (M.book === "look") renderLook();
         else if (["alerts", "memory", "rules", "voice"].includes(M.book)) renderSetPage();
         else if (M.book === "system") renderSystem();
+        else if (M.book === "team") renderTeam();
         else if (M.book === "costs") renderCosts();
         else if (M.book === "crm") renderCrm();
         else ({ dash: renderDash, spend: renderSpending, recur: renderRecurring, tx: renderTx }[M.tab] || renderDash)();
@@ -10896,6 +11273,7 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
     const css = getComputedStyle(document.documentElement);
     const rd = (n, d) => { const v = css.getPropertyValue(n).split(",").map((x) => Number(x)); return v.length === 3 && v.every((x) => x >= 0 && x <= 255) ? v : d; };
     CY = rd("--th-core1", [79, 216, 255]); MG = rd("--th-core2", [214, 64, 168]);
+    CY = rd("--who-core", CY);   // a team member is talking: the near side takes their colour (menu.js whoDraw)
     CYS = CY.join(","); MGS = MG.join(",");
     for (let b = 0; b < BANDS; b++) bandCol[b] = mix(CY, MG, Math.pow(b / (BANDS - 1), 1.3));
   }
