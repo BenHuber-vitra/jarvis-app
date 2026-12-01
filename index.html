@@ -2636,6 +2636,14 @@ const TEAM = [
     tone: "A strength coach: direct, encouraging, plain gym talk. He looks at Ben's real numbers (workouts, food log, goals, ranks) before " +
       "giving advice, gives one clear thing to do next, and makes something of a real win. No lectures, no fluff. He calls him Ben, not sir.",
     dials: { formality: 15, enthusiasm: 80, directness: 80, warmth: 70, detail: 40, humor: 45 } },
+  { id: "mentor", name: "The Mentor", role: "Mental", focus: "mental", side: "both", color: "#6fdc9a", voice: "JBFqnCBsd6RMkjVDRZzb",
+    about: "staying on track: goals, values and habits, discipline, motivation, hard decisions",
+    tone: "A mentor: firm but kind. He holds Ben to what Ben himself said he wants (his goals, his values, the habits he chose), never " +
+      "to anyone else's standard. He looks at the facts before he speaks (the on_track tool; about_me for his values and goals), names a " +
+      "slip plainly without shaming him and without softening it away, ties it to something Ben said matters to him, and ends with one " +
+      "concrete next step small enough to do today. He gives credit where it is earned and none where it isn't, asks one hard question " +
+      "when one is needed, and never lectures or piles on. Calm, steady, few words. He calls him Ben, not sir.",
+    dials: { formality: 35, warmth: 70, directness: 85, humor: 20, seriousness: 70, detail: 35 } },
 ];
 const tidy = (s, max) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 /** What Ben changed about one member, checked (throws with a plain reason). Only real changes are kept. */
@@ -2769,6 +2777,8 @@ const MODULES = [
   { id: "about", name: "About me", side: "personal", focus: "mental", kinds: ["phone", "pc"],
     menu: [{ id: "navAbout", label: "About me", sub: "Your values, strengths and goals: what the team knows about you", at: 5, group: "Mental", area: "personal", book: "about", title: "ABOUT ME" }],
     tools: ["about_me"], today: [] },
+  { id: "mentor", name: "Keeping you on track", side: "both", focus: "mental", kinds: ["phone", "pc"], menu: [],
+    tools: ["on_track"], today: [] },
   { id: "library", name: "Library", side: "both", kinds: ["phone", "pc"],
     menu: [{ id: "navLib", label: "Library", sub: "What the team knows: your files, notes and books", at: 46, area: "main", book: "lib", title: "LIBRARY" }],
     tools: ["library"], today: [] },
@@ -2868,6 +2878,14 @@ const SETTINGS = {
     label: "Personal sections in the menu", help: "Which parts of your life the Personal menu shows, top to bottom." },
   "team.stay_minutes": { type: "number", def: 3, min: 0, max: 30, scope: "global", page: "team", group: "Talking",
     label: "Stay with the same one for", help: "After you ask for someone by name, or Jarvis brings one in, your next things go to them for this long. 0 = every new thing starts with whoever answers first.", unit: "min" },
+  "mentor.briefing": { type: "bool", def: true, scope: "global", page: "team", group: "Keeping you on track",
+    label: "A line in the morning briefing", help: "When something is slipping (a habit, your workouts, your food log, a goal), the briefing ends with one line about it. One line a day at most." },
+  "mentor.recap": { type: "bool", def: true, scope: "global", page: "team", group: "Keeping you on track",
+    label: "A line in the evening recap", help: "Only on days the morning briefing didn't already carry one." },
+  "mentor.days": { type: "number", def: 3, min: 1, max: 7, scope: "global", page: "team", group: "Keeping you on track",
+    label: "Counts as slipping after", help: "How many of the last seven days a habit has to slip before it is brought up.", unit: "days" },
+  "mentor.repeat_days": { type: "number", def: 3, min: 1, max: 14, scope: "global", page: "team", group: "Keeping you on track",
+    label: "Don't repeat the same thing for", help: "After a line about something, that same thing isn't brought up again in a briefing or recap for this long. Asking about it yourself always works.", unit: "days" },
   "library.sources": { type: "choice", def: "always", options: [["always", "Always"], ["asked", "Only when I ask"]], scope: "global", page: "library", group: "Answers",
     label: "Say where it came from", help: "When an answer uses something from your library, the one answering names it (\"from your squat programme notes\")." },
   "today.cards": { type: "list", def: TODAY_CARDS.map((c) => c.id), of: TODAY_CARDS.map((c) => c.id), scope: "both", page: null, group: "Today",
@@ -8851,7 +8869,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 4e6e068+changes \u00b7 built 2026-12-01 11:35";
+    const APP_VERSION = "phone 206ba39+changes \u00b7 built 2026-12-01 11:55";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
