@@ -1,9 +1,9 @@
 {
- "code": 2,
- "name": "1.1",
+ "code": 3,
+ "name": "1.2",
  "apk": "jarvis.apk",
- "sha256": "971281c6c4528164f54e0319889e1d6abe54101f3704a033a83feb51f93c588f",
- "size": 824693,
- "notes": "Alerts in the app: timers and reminders ring until you stop them.",
+ "sha256": "cfdcf34915e62eeacfd063511be4ff744319f79a6fc4b8392ce86b65ac7fcdeb",
+ "size": 832561,
+ "notes": "Answer a check-in right on its notification: quick-answer buttons and a typed reply, logged without opening the app.",
  "check_hours": 6
 }
