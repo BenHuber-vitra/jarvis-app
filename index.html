@@ -1782,6 +1782,21 @@
   #money .setrow .setscope { margin-top: 6px; }
   #money .setrow .setscope select { font-size: 13px; padding: 3px 6px; color: var(--muted); }
 
+  /* About me (Phase B, step 2): his values, strengths, own words and goals. */
+  #money .abflash { margin: 0 0 12px; color: var(--th-pale); } #money .abflash.err { color: #ff8a8a; }
+  #money .abcard .btns { margin-top: 12px; } #money .abcard .empty { margin-top: 4px; }
+  #money .abrow { align-items: flex-start; gap: 12px; } #money .abrow[data-val] { cursor: pointer; }
+  #money .abrow b { overflow-wrap: anywhere; } #money .abrow .meta { white-space: normal; line-height: 1.35; margin-top: 2px; color: var(--ink2); }
+  #money .abnum { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; margin-top: 1px; font: 700 12px/1 "Orbitron", sans-serif;
+    color: var(--th-pale); border: 1px solid rgba(var(--th-a),0.5); background: rgba(var(--th-a),0.14); }
+  #money .abpick { cursor: pointer; margin: 0; letter-spacing: 0; font-size: inherit; text-align: center; text-transform: none; display: inline-flex; align-items: center; justify-content: center; }
+  #money .abfrom { margin-top: 8px; white-space: normal; } #money .absay { min-height: 18px; margin-top: 8px; color: var(--th-pale); white-space: normal; }
+  #money .abiv { margin: 10px 0 0; color: var(--th-pale); }
+  #money .abwords { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.5; color: var(--ink); }
+  #money .abgoal { border-top: 1px solid var(--grid); padding: 11px 0; } #money .abfrom + .abgoal { margin-top: 10px; }
+  #money .abgoal summary { cursor: pointer; font-weight: 600; font-size: 16px; color: var(--ink); }
+  #money .abgtext { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; color: var(--ink2); margin: 8px 0 0; }
+  #money .abgoal .btns { margin-top: 10px; } #money .abgoal .btn { flex: none; min-width: 0; padding: 7px 18px; font-size: 14px; }
   /* The library (Phase B, step 1): the Library page's shelves, rows, what the team asked for, and the Add sheet. */
   #money .lbtop { margin: 0 0 12px; } #money .lbflash { margin: 0 0 12px; color: var(--th-pale); }
   #money .lbchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
@@ -2256,6 +2271,7 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   }
   // The demo (#money-demo): window.jarvisDemoWho("coach", "words") shows a reply from that member of the team, as the
   // cloud would send it (a new bubble under their name, the chip and the core in their colour). Nothing is spoken.
+  window.jarvisAsk = (text) => ask(String(text), true);   // as if he had said it: in Conversation mode Jarvis listens again after answering
   if (/money-demo/.test(location.hash)) window.jarvisDemoWho = (id, text) => {
     const m = window.jarvisTeam.member(id) || window.jarvisTeam.member("jarvis"), d = { id: m.id, name: m.name, color: m.color };
     const b = add("jarvis", m.name, text || ""); window.jarvisTeam.label(b, d);
@@ -2750,6 +2766,9 @@ const MODULES = [
   { id: "food", name: "Nutrition", side: "personal", focus: "physical", kinds: ["phone", "pc"],
     menu: [{ id: "navFood", label: "Nutrition", sub: "Calories, protein, carbs and fat", at: 20, group: "Physical", area: "personal", book: "food", title: "NUTRITION" }],
     tools: ["food"], today: ["food"] },
+  { id: "about", name: "About me", side: "personal", focus: "mental", kinds: ["phone", "pc"],
+    menu: [{ id: "navAbout", label: "About me", sub: "Your values, strengths and goals: what the team knows about you", at: 5, group: "Mental", area: "personal", book: "about", title: "ABOUT ME" }],
+    tools: ["about_me"], today: [] },
   { id: "library", name: "Library", side: "both", kinds: ["phone", "pc"],
     menu: [{ id: "navLib", label: "Library", sub: "What the team knows: your files, notes and books", at: 46, area: "main", book: "lib", title: "LIBRARY" }],
     tools: ["library"], today: [] },
@@ -3016,7 +3035,36 @@ function menuState(title, hiddenModules, focuses, bot) {
   return { cur, open, gone, page, settings: page === "set", order };
 }
 
-return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberOwn, teamOf, memberFor, memberInitial, teamNamed, memberNote, botName, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, botNote, menuHtml, menuState };
+// ---------------------------------------------------------------- About me (Phase B step 2)
+// Who Ben is, in one place every member of the team reads: kv "about_me" { values: [{name, why}], strengths:
+// [{name, note}] (CliftonStrengths themes in rank order), words (his own paragraphs), report (the uploaded report's
+// library document), updated_at }. aboutOf tidies whatever was saved or sent; aboutText is how the team reads it.
+const ABOUT_LIMITS = { values: 10, strengths: 34, words: 1500 };
+function aboutOf(saved) {
+  const a = saved && typeof saved === "object" ? saved : {}, line = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const list = (xs, max, make) => { const seen = new Set(), out = [];
+    for (const x of Array.isArray(xs) ? xs : []) { const it = make(x); const k = it.name.toLowerCase(); if (it.name && !seen.has(k)) { seen.add(k); out.push(it); } }
+    return out.slice(0, max); };
+  return {
+    values: list(a.values, ABOUT_LIMITS.values, (v) => ({ name: line(v && v.name, 40), why: line(v && v.why, 200) })),
+    strengths: list(a.strengths, ABOUT_LIMITS.strengths, (v) => ({ name: line(typeof v === "string" ? v : v && v.name, 40), note: line(v && typeof v === "object" ? v.note : "", 200) })),
+    words: String(a.words ?? "").replace(/\r/g, "").trim().slice(0, ABOUT_LIMITS.words),
+    report: a.report && typeof a.report === "object" && a.report.id ? { id: line(a.report.id, 60), name: line(a.report.name, 120), at: line(a.report.at, 30) } : null,
+    updated_at: line(a.updated_at, 30),
+  };
+}
+/** brief = for every reply's system prompt (the top five strengths with their lines, the next five by name). */
+function aboutText(about, brief) {
+  const a = aboutOf(about), out = [];
+  if (a.values.length) out.push("His values, most important first: " + a.values.map((v) => v.name + (v.why ? ` (${v.why})` : "")).join("; ") + ".");
+  if (a.strengths.length) out.push("His strengths (CliftonStrengths themes, in rank order): " +
+    a.strengths.slice(0, brief ? 5 : ABOUT_LIMITS.strengths).map((s, i) => `${i + 1}. ${s.name}` + (s.note ? ` (${s.note})` : "")).join("; ") +
+    (brief && a.strengths.length > 5 ? "; then " + a.strengths.slice(5, 10).map((s) => s.name).join(", ") : "") + ".");
+  if (a.words) out.push("In his own words: " + (brief ? a.words.slice(0, 700) : a.words));
+  return out.join("\n");
+}
+
+return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberOwn, teamOf, memberFor, memberInitial, teamNamed, memberNote, botName, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, botNote, menuHtml, menuState, ABOUT_LIMITS, aboutOf, aboutText };
 
   })();
   $("dmain").insertAdjacentHTML("beforeend", CORE.menuHtml("main"));
@@ -3746,6 +3794,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (M.book === "system") return loadSystem();
       if (M.book === "team") return loadTeam();
       if (M.book === "lib") return loadLibrary();
+      if (M.book === "about") return loadAbout();
       if (M.book === "goalsBiz") return loadBiz();
       M.busy = refresh === "force" ? "Syncing with your bank…" : (refresh ? "Checking for new transactions…" : "Loading…");
       M.error = ""; render();
@@ -3774,7 +3823,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       el.querySelectorAll("nav button").forEach((b, i) => { b.style.display = tabs[i] ? "" : "none"; if (tabs[i]) { b.dataset.tab = tabs[i][0]; b.textContent = tabs[i][1]; } });   // screens with fewer than 4 tabs hide the rest
       M.tab = tab;
       $("mtitle").textContent = BOOK_TITLES[M.book] || "";
-      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || M.book === "team" || M.book === "lib" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
+      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || M.book === "team" || M.book === "lib" || M.book === "about" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
       el.classList.toggle("look", M.book === "look");   // the Colours page lays out its own two halves
       el.classList.toggle("fit", M.book === "fit"); document.body.classList.toggle("fitui", M.book === "fit");   // Workouts' brighter, pinker look
       body.scrollTop = 0; hideTip(); el.classList.add("on");
@@ -5772,7 +5821,7 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
           <div class="grow"><b>${esc(m.name)}</b><div class="meta">${esc(m.role)} · ${esc(m.about.split(":")[0])}</div><div class="meta tmv">${esc(tmVoice(m))}</div></div>
           ${m.on ? `<button class="btn tmtalk" data-talk="${esc(m.id)}">Talk</button>` : `<span class="meta">Off</span>`}</div>`).join("")}</div>
         <div class="note">Tap one to change their name, voice, colour, face and how they talk.</div>
-        <div class="btns" style="margin-top:0"><button class="btn quiet" id="tmlib" type="button">What they know: the Library</button></div>
+        <div class="btns" style="margin-top:0"><button class="btn quiet" id="tmlib" type="button">What they know: the Library</button><button class="btn quiet" id="tmabout" type="button">What they know about you: About me</button></div>
         <div class="card"><div class="label">Answering</div><div class="sprow setrow"><div class="grow"><b>Who answers first</b>
           <div class="meta">Who you get when you just start talking. The others still come in by name, by topic, or from their section of the menu.</div></div>
           <select id="tmfirst">${on.map((m) => `<option value="${esc(m.id)}" ${m.id === d.team.first ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div></div>
@@ -5781,7 +5830,7 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
       if (SY.boot) wireSettings(body, () => SY.boot, (nb) => { SY.boot = nb; }, renderTeam);
       body.querySelectorAll("[data-talk]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); window.jarvisTeam.talk(b.dataset.talk, biz ? "business" : ""); }));
       body.querySelectorAll("[data-m]").forEach((r) => { r.onclick = () => tmEdit(r.dataset.m); r.onkeydown = (e) => { if (e.key === "Enter") tmEdit(r.dataset.m); }; });
-      $("tmlib").onclick = () => todayGo("lib");
+      $("tmlib").onclick = () => todayGo("lib"); $("tmabout").onclick = () => todayGo("about");
       $("tmfirst").onchange = async () => { let msg = "Saved"; try { tmTake(await tmcall("save", { first: $("tmfirst").value })); } catch (e) { msg = "Couldn't save: " + e.message; } renderTeam(); sv(msg); };
     }
     // His drawing -> a small square JPEG (the middle of the picture), kept with the team.
@@ -6124,6 +6173,136 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
         q("#lbdel").onclick = async () => {
           if (!q("#lbdel").dataset.sure) { q("#lbdel").dataset.sure = "1"; q("#lbdel").textContent = "Tap again to remove"; return; }
           try { await lbcall("delete", { id }); await done(`Removed "${it.title}".`); } catch (e) { sheetErr(e.message); }
+        };
+      });
+    }
+
+    // -------------------------------------------------------------- About me (Jarvis Mk2, Phase B step 2; Ben, 2026-12-01)
+    // Menu > Personal > Mental > About me (also a button on the Team page): who he is, in one place every member of
+    // the team reads. His values (Jarvis interviews him out loud, he corrects them here), his CliftonStrengths themes
+    // (he uploads the report; it is opened on this device like a Library file and its words are read in the cloud),
+    // a few paragraphs in his own words, and his goals read live from where they already live.
+    // Book "about", title ABOUT ME, no tabs. Cloud: /jarvis/about/{data, save, strengths} (tools_about.ts); the shape
+    // and limits are core_calc.js aboutOf. Appended after library.js by app/build.py (it uses lbRead / lbSend).
+    const AB = { data: null, demo: null, flash: "", bad: false, busy: false };
+    function abDemo(route, p) {   // the demo keeps its own page (nothing leaves it)
+      const D = AB.demo = AB.demo || { about: CORE.aboutOf({ values: [{ name: "Keeping my word", why: "If I said Tuesday, it's Tuesday." }, { name: "Faith and family", why: "Home for dinner, church on Sunday." },
+          { name: "Honest work", why: "Never charge for a pane I didn't clean." }],
+        strengths: [{ name: "Restorative", note: "Enjoys fixing what is broken and can't leave a problem alone." }, { name: "Achiever", note: "Needs to finish something real every day." }, { name: "Competition", note: "Measures progress against others and wants to win." },
+          { name: "Responsibility", note: "Owns what he promised." }, { name: "Futuristic", note: "Is pulled forward by what the business could become." }],
+        words: "I wash windows and I'm building a crew. This year is about contracts, not one-off jobs." }) };
+      const goals = [{ id: "business", title: "Business goals", book: "goalsBiz", text: "Business goals for 2026: 30 days left.\n- Gross: 19 of 30 boxes, goal $200K, reached $65K\n- Contracts: 10 of 100" },
+        { id: "bingo", title: "Personal goals (the bingo card)", book: "goalsPers", text: "2027 bingo card: 3 of 25 squares set, 0 done, 1 in progress." },
+        { id: "workouts", title: "Workout goals", book: "fit", text: "Bench Press: best estimated 1RM 203 lb, target 225 lb, 22 lb to go.\nWorkouts a week he aims for: 3." },
+        { id: "food", title: "Food targets", book: "food", text: "Daily targets: 2860 kcal, 222 g protein, 315 g carbs, 79 g fat." },
+        { id: "habits", title: "Habits", book: "dope", text: "Overall: 1 day with no losses (best 4); 2 losses this week." }];
+      if (route === "save") { const next = { ...D.about }; for (const k of ["values", "strengths", "words", "report"]) if (k in p) next[k] = p[k]; D.about = CORE.aboutOf(next); return { about: D.about }; }
+      if (route === "strengths") { D.about = CORE.aboutOf({ ...D.about, strengths: [{ name: "Learner", note: "Loves the process of getting better at something." }, { name: "Achiever", note: "Needs to finish something real every day." },
+        { name: "Focus", note: "Sets a direction and stays on it." }, { name: "Relator", note: "Works hardest alongside people he knows well." }, { name: "Discipline", note: "Likes a routine and a plan." }] }); return { about: D.about, found: 5 }; }
+      return { about: D.about, goals, interview: null, limits: CORE.ABOUT_LIMITS };
+    }
+    async function abcall(route, p) {
+      if (DEMO) return abDemo(route, p || {});
+      const auth = await authHeaders();
+      if (!auth) { showSignin(true); throw new Error("This device isn't paired."); }
+      const r = await fetch(FN + "/about/" + route, { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify({ tz: TZ, ...(p || {}) }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `About me service error (${r.status})`);
+      return j;
+    }
+    const abFlash = (msg, bad) => { AB.flash = msg; AB.bad = !!bad; clearTimeout(abFlash.t); abFlash.t = setTimeout(() => { AB.flash = ""; if ($("abflash")) $("abflash").remove(); }, 10000); };
+    async function loadAbout() {
+      M.data = { about: true }; M.error = ""; render();
+      try { AB.data = await abcall("data"); } catch (e) { M.error = e.message; }
+      if (M.book === "about") render();
+    }
+    async function abRefresh() { try { const got = await abcall("data"); if (AB.busy) return; AB.data = got; if (M.book === "about" && !sheet.classList.contains("on")) renderAbout(); } catch (e) { console.warn("about me", e); } }
+    window.addEventListener("jarvis:reply", () => { if (M.book === "about" && el.classList.contains("on")) setTimeout(abRefresh, 600); });   // he told Jarvis a value
+    const abSave = async (part, msg) => { AB.data.about = (await abcall("save", part)).about; abFlash(msg || "Saved · the team knows from the next reply."); };
+    function renderAbout() {
+      const d = AB.data;
+      if (!d) { body.innerHTML = M.error ? `<div class="note err">${esc(M.error)}</div>` : `<div class="note">Loading…</div>`; return; }
+      const a = d.about, iv = d.interview, num = (i) => `<span class="abnum">${i + 1}</span>`;
+      body.innerHTML = `<div class="note" style="margin-top:0">Who you are, in one place. Every member of your team reads this, so what they say fits you and what you're working toward.</div>
+        ${M.error ? `<div class="note err">${esc(M.error)}</div>` : ""}${AB.flash ? `<div class="note abflash${AB.bad ? " err" : ""}" id="abflash">${esc(AB.flash)}</div>` : ""}
+        <div class="card abcard"><div class="label">What you stand for</div>
+          ${a.values.length ? a.values.map((v, i) => `<div class="sprow abrow" data-val="${i}" role="button" tabindex="0">${num(i)}<div class="grow"><b>${esc(v.name)}</b>${v.why ? `<div class="meta">${esc(v.why)}</div>` : ""}</div></div>`).join("")
+            : `<div class="empty">No values yet. Jarvis can interview you out loud: six short questions, then he suggests your values and you correct them.</div>`}
+          ${iv ? `<div class="note abiv">${iv.stage === "confirm" ? "Jarvis has suggested your values: go back to him and say yes, or what to change." : `An interview is under way (${iv.answered} of ${iv.of} answered). Go back to Jarvis and carry on, or tell him to stop.`}</div>` : ""}
+          <div class="btns"><button class="btn" id="abivb">${a.values.length ? "Interview me again" : "Have Jarvis interview me"}</button><button class="btn quiet" id="abaddv">+ Add one</button></div></div>
+        <div class="card abcard"><div class="label">Your strengths · CliftonStrengths</div>
+          ${a.strengths.length ? a.strengths.map((s, i) => `<div class="sprow abrow abs">${num(i)}<div class="grow"><b>${esc(s.name)}</b>${s.note ? `<div class="meta">${esc(s.note)}</div>` : ""}</div></div>`).join("")
+            : `<div class="empty">Upload your StrengthsFinder report (the PDF they sent you) and Jarvis picks out your themes in order. Or type them in.</div>`}
+          ${a.report ? `<div class="meta abfrom">From ${esc(a.report.name || "your report")} · the full report is in your Library.</div>` : ""}
+          <div class="btns"><label class="btn abpick">${a.strengths.length ? "Upload a new report" : "Upload my report"}<input type="file" id="abfile" hidden></label><button class="btn quiet" id="abedits">${a.strengths.length ? "Edit the list" : "Type them in"}</button></div>
+          <div class="meta absay" id="absay"></div></div>
+        <div class="card abcard"><div class="label">In your own words</div>
+          ${a.words ? `<div class="abwords">${esc(a.words)}</div>` : `<div class="empty">Anything else they should know: what you're building, what matters most this year, how you like to be pushed.</div>`}
+          <div class="btns"><button class="btn quiet" id="abwedit">${a.words ? "Edit" : "Write it"}</button></div></div>
+        <div class="card abcard"><div class="label">Your goals · from the rest of Jarvis</div>
+          <div class="meta abfrom">Not copied here: read live from where you keep them, so there's one truth.</div>
+          ${d.goals.map((g) => `<details class="abgoal"><summary>${esc(g.title)}</summary><div class="abgtext">${esc(g.text)}</div><div class="btns"><button class="btn quiet" data-open="${esc(g.book)}">Open</button></div></details>`).join("")}</div>
+        <div class="note">Only you and your team see this.</div><div class="note" id="spnote"></div>`;
+      const fail = (e) => { abFlash(e.message || "That didn't work.", true); renderAbout(); };
+      body.querySelectorAll("[data-val]").forEach((r) => { r.onclick = () => abValue(+r.dataset.val); r.onkeydown = (e) => { if (e.key === "Enter") abValue(+r.dataset.val); }; });
+      body.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => todayGo(b.dataset.open)));
+      $("abaddv").onclick = () => (a.values.length >= d.limits.values ? fail(new Error(`${d.limits.values} values is the most. Remove one first.`)) : abValue(-1));
+      $("abivb").onclick = () => {
+        if (DEMO || !window.jarvisAsk) { abFlash("In the real app Jarvis starts asking you out loud now: six short questions."); return renderAbout(); }
+        nav.home(); setTimeout(() => window.jarvisAsk("Interview me about my values."), 450);
+      };
+      $("abedits").onclick = abStrengths;
+      $("abwedit").onclick = () => openSheet(`<h2>In your own words</h2><div class="meta">What you're building, what matters most this year, how you like to be pushed. Every member reads it.</div>
+        <textarea id="abw" rows="9" maxlength="${d.limits.words}">${esc(a.words)}</textarea>
+        <div class="btns"><button class="btn" id="abwsave">Save</button><button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`, (box) => {
+        box.querySelector("#sx").onclick = closeSheet;
+        box.querySelector("#abwsave").onclick = async () => { try { await abSave({ words: box.querySelector("#abw").value }); closeSheet(); renderAbout(); } catch (e) { sheetErr(e.message); } };
+      });
+      $("abfile").onchange = async () => {   // his StrengthsFinder report: opened here, its words read in the cloud, and the report kept in the Library
+        const f = $("abfile").files[0]; if (!f || AB.busy) return;
+        const say = (m) => { if ($("absay")) $("absay").textContent = m; };
+        AB.busy = true;
+        try {
+          const r = await lbRead(f.name, f, say); say("Picking out your themes…");
+          const got = await abcall("strengths", { text: r.text }), old = a.report; AB.data.about = got.about;
+          let kept = " The full report is in your Library.";
+          try { say("Putting the report in your Library…");
+            const item = await lbSend({ kind: "file", title: "CliftonStrengths report", source: f.name, member: "all" }, r.text, say);
+            AB.data.about = (await abcall("save", { report: { id: item.id, name: f.name, at: new Date().toISOString() } })).about;
+            if (old && old.id) lbcall("delete", { id: old.id }).catch(() => {});   // the report before this one
+          } catch (e) { kept = ` The report itself couldn't be kept in the Library (${e.message}).`; }
+          abFlash(`Found your ${got.found} theme${got.found === 1 ? "" : "s"}, in order.${kept}`);
+        } catch (e) { abFlash(e.message || "That didn't work.", true); }
+        AB.busy = false; if (M.book === "about") renderAbout();
+      };
+    }
+    // One value: its name and a line in his words. i = -1 adds one.
+    function abValue(i) {
+      const list = AB.data.about.values.slice(), v = list[i] || { name: "", why: "" };
+      openSheet(`<h2>${i < 0 ? "Add a value" : esc(v.name)}</h2>
+        <label>What you call it</label><input id="abn" type="text" maxlength="40" placeholder="Keeping my word" value="${esc(v.name)}">
+        <label>What it means to you</label><textarea id="aby" rows="3" maxlength="200" placeholder="In your own words: when do you live it, and when don't you?">${esc(v.why)}</textarea>
+        <div class="btns"><button class="btn" id="absv">Save</button>${i > 0 ? `<button class="btn quiet" id="abup" type="button">Move up</button>` : ""}${i >= 0 ? `<button class="btn danger" id="abdel" type="button">Remove</button>` : ""}<button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`, (box) => {
+        const q = (s) => box.querySelector(s), done = async (next, msg) => { try { await abSave({ values: next }, msg); closeSheet(); renderAbout(); } catch (e) { sheetErr(e.message); } };
+        q("#sx").onclick = closeSheet;
+        q("#absv").onclick = () => { const it = { name: q("#abn").value.trim(), why: q("#aby").value.trim() };
+          if (!it.name) return sheetErr("Give it a name.");
+          if (list.some((x, k) => k !== i && x.name.toLowerCase() === it.name.toLowerCase())) return sheetErr("That's already one of your values.");
+          if (i < 0) list.push(it); else list[i] = it; done(list); };
+        if (q("#abup")) q("#abup").onclick = () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; done(list, "Moved up."); };
+        if (q("#abdel")) q("#abdel").onclick = () => { if (!q("#abdel").dataset.sure) { q("#abdel").dataset.sure = "1"; q("#abdel").textContent = "Tap again to remove"; return; } list.splice(i, 1); done(list, "Removed."); };
+      });
+    }
+    // His themes as a list he can type: one per line, most dominant first, "Name: what it means for you".
+    function abStrengths() {
+      const a = AB.data.about;
+      openSheet(`<h2>Your strengths</h2><div class="meta">One per line, strongest first. After the name you can add a colon and a line on what it means for you.</div>
+        <textarea id="abl" rows="10" placeholder="Achiever: I need to finish something real every day&#10;Learner&#10;Responsibility">${esc(a.strengths.map((s) => s.name + (s.note ? ": " + s.note : "")).join("\n"))}</textarea>
+        <div class="btns"><button class="btn" id="ablsave">Save</button><button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`, (box) => {
+        box.querySelector("#sx").onclick = closeSheet;
+        box.querySelector("#ablsave").onclick = async () => {
+          const list = box.querySelector("#abl").value.split("\n").map((l) => l.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean).map((l) => { const k = l.indexOf(":"); return k < 0 ? { name: l, note: "" } : { name: l.slice(0, k).trim(), note: l.slice(k + 1).trim() }; });
+          try { await abSave({ strengths: list }); closeSheet(); renderAbout(); } catch (e) { sheetErr(e.message); }
         };
       });
     }
@@ -8672,7 +8851,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone b3b3cda+changes \u00b7 built 2026-12-01 10:32";
+    const APP_VERSION = "phone 4e6e068+changes \u00b7 built 2026-12-01 11:35";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
@@ -10995,6 +11174,7 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
         else if (M.book === "system") renderSystem();
         else if (M.book === "team") renderTeam();
         else if (M.book === "lib") renderLibrary();
+        else if (M.book === "about") renderAbout();
         else if (M.book === "costs") renderCosts();
         else if (M.book === "crm") renderCrm();
         else ({ dash: renderDash, spend: renderSpending, recur: renderRecurring, tx: renderTx }[M.tab] || renderDash)();
