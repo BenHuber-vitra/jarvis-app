@@ -1790,6 +1790,16 @@
   #money .cknst.lapsed, #money .cknst.skipped { color: var(--muted); }
   #money .tdplan { margin-top: 10px; font-size: 16px; line-height: 1.35; color: #fff; overflow-wrap: anywhere; }
   #money .tdplan span { display: block; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--th-pale); margin-bottom: 2px; }
+  /* Log it (Phase C): one sentence or one tap, on Today */
+  #money .tdlog { padding: 12px; }
+  #money .tdlogf { display: flex; gap: 8px; align-items: stretch; }
+  #money .tdlogf input { flex: 1; min-width: 0; margin: 0; }
+  #money .tdlogf .btn { flex: none; margin: 0; width: auto; min-width: 0; padding-left: 18px; padding-right: 18px; }
+  #money .tdlogline { font-size: 14px; line-height: 1.35; color: var(--th-ink2, #c9d6ee); overflow-wrap: anywhere; }
+  #money .tdlogline:not(:empty) { margin-top: 9px; }
+  #money .tdlogline.ok { color: #34d399; } #money .tdlogline.err { color: #fb7185; }
+  #money .tdlogchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #money .tdplan.done span { color: #34d399; }
   /* About me (Phase B, step 2): his values, strengths, own words and goals. */
   #money .abflash { margin: 0 0 12px; color: var(--th-pale); } #money .abflash.err { color: #ff8a8a; }
   #money .abcard .btns { margin-top: 12px; } #money .abcard .empty { margin-top: 4px; }
@@ -2768,7 +2778,7 @@ const MODULES = [
     today: ["reminders"] },
   { id: "today", name: "Today", side: "both", kinds: ["phone", "pc"],
     menu: [{ id: "navToday", label: "Today", sub: "Your whole day on one screen", at: 20, area: "main", book: "today", title: "TODAY" }],
-    tools: [], today: ["weather"] },
+    tools: [], today: ["weather", "quicklog"] },
   { id: "money", name: "Money", side: "both", focus: "financial", kinds: ["phone", "pc"],
     menu: [{ id: "moneyBiz", label: "Money", sub: "Business accounts, spending, unpaid invoices", at: 20, area: "business", side: "business", focus: "business", book: "business", title: "BUSINESS" },
       { id: "moneyPers", label: "Money", sub: "Your own accounts and spending", at: 10, group: "Financial", area: "personal", side: "personal", focus: "financial", book: "personal", title: "PERSONAL" }],
@@ -2858,6 +2868,7 @@ const MODULES = [
 // the setting "today.cards" (Phase 3 lets Ben arrange them); a part only shows when its module is on.
 const TODAY_CARDS = [
   { id: "head", name: "Greeting and weather", parts: ["weather", "plan"] },
+  { id: "log", name: "Log it", parts: ["quicklog"] },   // one sentence or one tap (Phase C)
   { id: "business", name: "Business", parts: ["business", "books"] },
   { id: "day", name: "Your day", parts: ["calendar", "reminders", "todos"] },
   { id: "health", name: "Health", parts: ["fit", "food"] },
@@ -8752,7 +8763,19 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       const when = new Date((t.day || "") + "T12:00:00").toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
       return `<div class="tdhead"><div class="tdhi">${hello}, Ben</div><div class="tdwhen">${esc(when)}</div>
         ${w ? `<div class="tdwx"><b>${w.now}°</b> ${esc(w.sky)} · high ${w.high}° low ${w.low}°${w.rain >= 20 ? ` · ${w.rain}% rain` : ""}<span> · ${esc(w.place)}</span></div>` : ""}
-        ${t.plan && t.plan.text ? `<div class="tdplan"><span>Today's one thing</span>${esc(t.plan.text)}</div>` : ""}</div>`;
+        ${t.plan && t.plan.text ? `<div class="tdplan ${t.plan.done ? "done" : ""}"><span>Today's one thing${t.plan.done ? " · done" : ""}</span>${esc(t.plan.text)}</div>` : ""}</div>`;
+    },
+    log(t) {   // Log it (Phase C): one sentence into the box, or one tap. Wired in wireLog().
+      const q = t.quicklog; if (!q) return "";
+      const f = t.fit, trained = !!f && (f.today.length > 0 || !!f.live), p = t.plan, w = q.weight;
+      return `<div class="sect"><span class="label">Log it</span></div><div class="card tdlog">
+        <form class="tdlogf" id="tdlogf"><input id="tdlogt" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="2 eggs and toast, 185 for 5…" aria-label="Log anything in one sentence"><button class="btn" type="submit">Log</button></form>
+        <div class="tdlogline ${TD.log ? TD.log.cls : ""}" id="tdlogline">${TD.log ? esc(TD.log.line) : ""}</div>
+        <div class="tdlogchips">
+          ${f ? `<button type="button" class="hbb ${trained ? "ok on" : ""}" id="tdtrain">${trained ? "✓ Trained today" : "I trained"}</button>` : ""}
+          <button type="button" class="hbb ${w && w.today ? "ok on" : ""}" id="tdweigh">${w && w.today ? `✓ ${w.shown} ${esc(q.unit)}` : "Weight"}</button>
+          ${p && p.text ? `<button type="button" class="hbb ${p.done ? "ok on" : ""}" id="tdplandone">${p.done ? "✓ One thing done" : "One thing done"}</button>` : `<button type="button" class="hbb" id="tdplanset">Set today's one thing</button>`}
+        </div></div>`;
     },
     business(t) {   // today's visits, then what needs him
       const b = t.business, tile = tdTile; let x = "";
@@ -8821,6 +8844,63 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         try { for (const h of TD.data.habits.list.filter((x) => !x.good && !x.clean && !x.slipped)) { await hcall("check", { habit: h.id, clean: true }); h.clean = true; } render(); }
         catch (e) { M.error = e.message; render(); } };
       const re = $("tdre"); if (re) re.onclick = (e) => { e.preventDefault(); loadToday(); };
+      wireLog();
+    }
+    // ---- Log it (Phase C, one-step logging): one sentence into the box, or one tap
+    // The box goes to cloud route /log (a logging-only reply: food, workouts, weight, habits, the plan, a goal's number);
+    // the buttons go straight to their own routes (no thinking, so they answer at once).
+    async function tpost(path, payload) {
+      const auth = await authHeaders();
+      if (!auth) { showSignin(true); throw new Error("This phone isn't paired."); }
+      const r = await fetch(FN + path, { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify({ tz: TZ, ...(payload || {}) }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `That didn't go through (${r.status})`);
+      return j;
+    }
+    const tdLocalDay = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+    function tdSay(line, cls) { TD.log = { line, cls: cls || "" }; const e = $("tdlogline"); if (e) { e.textContent = line; e.className = "tdlogline " + (cls || ""); } }
+    async function tdDo(fn) {   // one logging step: say what happened, then show the day as it now is
+      try {
+        const line = await fn(); if (line) tdSay(line, "ok");
+        TD.data = await tcall(); TD.at = Date.now(); M.cache.today = TD.data;
+        if (M.book === "today") { M.data = TD.data; render(); }
+      } catch (e) { tdSay(e.message, "err"); }
+    }
+    function wireLog() {
+      const f = $("tdlogf"); if (!f) return;
+      const t = M.data || {}, q = t.quicklog || {}, unit = q.unit || "lb";
+      f.onsubmit = (e) => { e.preventDefault();
+        const text = $("tdlogt").value.trim(); if (!text || TD.busy) return;
+        TD.busy = true; $("tdlogt").value = ""; tdSay("Logging…", "");
+        tdDo(async () => (DEMO ? "Logged (demo): " + text : (await tpost("/log", { text })).line)).finally(() => { TD.busy = false; }); };
+      const tr = $("tdtrain");
+      if (tr && !tr.classList.contains("on")) tr.onclick = () => { tr.disabled = true; tdDo(async () => {
+        if (DEMO) { t.fit.today = ["Workout"]; t.fit.week++; return `Workout logged. That is ${t.fit.week} of ${t.fit.target} this week.`; }
+        return (await tpost("/fit/quick", {})).text; }); };
+      $("tdweigh").onclick = () => openSheet(`<h3>Your weight today</h3><p class="meta">In ${unit === "kg" ? "kilograms" : "pounds"}. It goes on your weight chart in Workouts.</p>
+        <input id="tdwv" type="number" inputmode="decimal" step="0.1" min="20" max="700" value="${q.weight ? q.weight.shown : ""}">
+        <div class="err" id="tdwerr"></div><div class="btns"><button class="btn quiet" id="tdwcancel" type="button">Cancel</button><button class="btn" id="tdwsave" type="button">Save</button></div>`, () => {
+        $("tdwcancel").onclick = closeSheet;
+        $("tdwsave").onclick = () => { const v = Math.round(parseFloat($("tdwv").value) * 10) / 10;
+          if (!(v > 0)) { $("tdwerr").textContent = "Type your weight."; return; }
+          closeSheet(); tdDo(async () => {
+            if (DEMO) t.quicklog.weight = { shown: v, day: tdLocalDay(), today: true };
+            else await tpost("/fit/bodyweight", { d: tdLocalDay(), lbs: unit === "kg" ? v * 2.20462 : v });
+            return `Weight logged: ${v} ${unit}.`; }); };
+      });
+      const pd = $("tdplandone");
+      if (pd) pd.onclick = () => { pd.disabled = true; tdDo(async () => { const done = !(t.plan && t.plan.done);
+        if (DEMO) t.plan.done = done; else await tpost("/checkin/plan", { done });
+        return done ? "Today's one thing: done." : "Today's one thing: not done yet."; }); };
+      const ps = $("tdplanset");
+      if (ps) ps.onclick = () => openSheet(`<h3>Today's one thing</h3><p class="meta">The one thing that would make today a win.</p>
+        <input id="tdpv" type="text" maxlength="160" placeholder="Get the estimate sent">
+        <div class="err" id="tdperr"></div><div class="btns"><button class="btn quiet" id="tdpcancel" type="button">Cancel</button><button class="btn" id="tdpsave" type="button">Save</button></div>`, () => {
+        $("tdpcancel").onclick = closeSheet;
+        $("tdpsave").onclick = () => { const text = $("tdpv").value.trim();
+          if (!text) { $("tdperr").textContent = "A few words, please."; return; }
+          closeSheet(); tdDo(async () => { if (DEMO) t.plan = { text, done: false }; else await tpost("/checkin/plan", { text }); return "Today's one thing is set."; }); };
+      });
     }
     // ---- habits: a row each with buttons for what happened or didn't (Ben, 2026-11-30)
     // Count habits: Didn't / Did. Minute habits: Didn't, +15m, +30m, +1h, +2h (a bar against the day's limit).
@@ -8898,7 +8978,8 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       if (TD.demo) return Promise.resolve(TD.demo);   // the demo keeps its state, like the server would
       return Promise.resolve(TD.demo = { day, at: new Date().toISOString(),
         weather: { place: "Eagle Mountain, Utah", now: 38, sky: "partly cloudy", high: 54, low: 36, rain: 23 },
-        plan: { text: "Get the Thompson estimate sent" },
+        plan: { text: "Get the Thompson estimate sent", done: false },
+        quicklog: { unit: "lb", weight: { shown: 214.6, day: "2026-11-29", today: false } },
         calendar: [{ title: "Estimate: Lambert home", time: "10:30 AM", where: "Lehi" }, { title: "BNI lunch", time: "12:00 PM", where: "" }],
         reminders: [{ kind: "reminder", label: "Order squeegee rubber", time: "4:00 PM", due: at(16, 0) }],
         todos: { open: 4, items: [{ title: "Renew business license", due: day, today: true }, { title: "Call the truck wrap shop", due: "2026-11-20", overdue: true }, { title: "Buy ladder mitts" }] },
@@ -9020,7 +9101,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone c4839d7+changes \u00b7 built 2026-12-01 12:57";
+    const APP_VERSION = "phone 06a2e67+changes \u00b7 built 2026-12-01 13:05";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
