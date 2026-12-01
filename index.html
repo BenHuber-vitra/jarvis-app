@@ -202,6 +202,9 @@
   #drawer .cog[aria-pressed="true"] svg { transform: rotate(60deg); }
   #drawer #dset { display: none; } #drawer.set #dset { display: block; animation: dfade 0.25s ease-out; } #drawer.set #dmain { display: none; }
   #drawer:not(.set) #dmain { animation: dfade 0.25s ease-out; }
+  /* the Personal and Business pages (Ben, 2026-12-01): the same swap as the cog's page */
+  #drawer .dpage { display: none; } #drawer.pers #dpers, #drawer.biz #dbiz { display: block; animation: dfade 0.25s ease-out; }
+  #drawer.pers #dmain, #drawer.biz #dmain { display: none; }
   @keyframes dfade { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
   #drawer .ditem { transition: background-color 0.2s; }
   #drawer .dback span { color: var(--cyan); font-size: 16px; }
@@ -218,6 +221,13 @@
   #drawer .dsub .ditem { padding-left: 30px; }
   #drawer .ditem em { transition: transform 0.15s, color 0.15s; } #drawer .ditem:hover em { color: var(--th-soft); }
   /* Jarvis Mk2: a feature switched off on this device hides its rows (menu.js coreApply) */
+  /* the two sides on the first page: a card each, Personal in the main colour, Business in the second */
+  #drawer .ditem.dside { margin: 6px 10px; padding: 14px 14px; border: 1px solid rgba(var(--th-a),0.34); background: linear-gradient(120deg, rgba(var(--th-a),0.16), rgba(var(--th-a),0.03));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.07); font-size: 19px; }
+  #drawer .ditem.dside[data-page="business"] { border-color: rgba(var(--th-g2),0.38); background: linear-gradient(120deg, rgba(var(--th-g2),0.17), rgba(var(--th-g2),0.03)); }
+  #drawer .ditem.dside em { font-size: 18px; color: var(--th-soft); }
+  #drawer .ditem.dside.cur { box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 0 16px rgba(var(--th-a),0.2), inset 3px 0 0 var(--th-a-hex); }
+  #drawer .dnone { padding: 6px 20px 10px 40px; font-size: 14px; color: var(--muted); font-style: italic; }
   #drawer .ditem[hidden], #drawer .dsub[hidden], #drawer .dsect[hidden] { display: none; }
   /* ---------------------------------------------------------------- Money screen */
   #money { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; background: var(--bg0);
@@ -1980,6 +1990,15 @@
   <div class="dsect">Screens</div>
   <!-- the rows come from the module registry (core_calc.js MODULES; menu.js fills them in) -->
   </div>
+  <!-- The two sides of his life (Ben, 2026-12-01): Personal = a section per focus, Business = VITRA. Rows from the registry. -->
+  <div id="dpers" class="dpage">
+  <a href="#" class="ditem dback"><span>‹ Menu</span><em></em></a>
+  <div class="dsect" id="dpersHead">Personal</div>
+  </div>
+  <div id="dbiz" class="dpage">
+  <a href="#" class="ditem dback"><span>‹ Menu</span><em></em></a>
+  <div class="dsect" id="dbizHead">Business</div>
+  </div>
   <!-- Settings (the cog next to the name, Ben 2026-11-19): Jarvis costs, then this device's own rows -->
   <div id="dset">
   <a href="#" id="dback" class="ditem dback"><span>‹ Menu</span><em></em></a>
@@ -2429,7 +2448,7 @@
   };
 
   // Shared by the phone app (app/build.py inlines it) and the laptop window (jarvis/ui/server.py).
-  // Needs from the page: $(id), and #menuBtn, #drawer, #scrim, #money, #mtitle, #navJarvis, #navMoney, #moneySub, #moneyBiz, #moneyPers, #navGoals, #goalsSub, #goalsBiz, #goalsPers, #navCrm, #navCosts.
+  // Needs from the page: $(id), and #menuBtn, #drawer, #scrim, #money, #mtitle, #mtitle, and the drawer in app/menu.html (#dmain, #dpers, #dbiz, #dset); every row inside comes from core_calc.js.
   // ------------------------------------------------------------------ menu drawer
   // One menu (top left) instead of a row of header buttons, so new screens have somewhere to go.
   const menuBtn = $("menuBtn"), drawer = $("drawer");
@@ -2467,84 +2486,112 @@ const DEFAULT_DEVICES = [
   { id: "desktop", name: "Desktop", kind: "pc", caps: ["voice", "screen", "apps", "browser", "files"], position: 3 },
 ];
 
+// ------------------------------------------------------------------ the two sides of Ben's life, and its focuses
+// Ben, 2026-12-01: "when you open the menu there's a split between personal and business; personal goes into
+// physical, mental, intellectual, spiritual, social, financial...; business has the CRM, the business goals, the
+// team". Every feature (MODULES) carries a side and a focus; the menu and, in Phase A, the team are drawn from them.
+const SIDES = {
+  personal: { label: "Personal", sub: "Body, mind, money, people, play", at: 30 },
+  business: { label: "Business", sub: "VITRA: customers, money, goals", at: 40 },
+};
+// From his notebook ("a personality for each focus"). menu: false = no section of its own in the menu until it has
+// something (he wrote "not much" next to Marriage and Family). Which personal ones show, and in what order, is the
+// setting "menu.focuses".
+const FOCUSES = [
+  { id: "physical", name: "Physical", side: "personal", sub: "Gym, food, cooking", at: 10 },
+  { id: "mental", name: "Mental", side: "personal", sub: "Goals, habits, values", at: 20 },
+  { id: "intellectual", name: "Intellectual", side: "personal", sub: "Learning, books, ideas", at: 30 },
+  { id: "spiritual", name: "Spiritual", side: "personal", sub: "Study, lessons, spiritual goals", at: 40 },
+  { id: "social", name: "Social", side: "personal", sub: "Friends, texts, calls to make", at: 50 },
+  { id: "financial", name: "Financial", side: "personal", sub: "Your own money", at: 60 },
+  { id: "marriage", name: "Marriage", side: "personal", sub: "Dates, the two of you", at: 70, menu: false },
+  { id: "family", name: "Family", side: "personal", sub: "Birthdays, family", at: 80, menu: false },
+  { id: "games", name: "Games", side: "personal", sub: "For when you're bored", at: 90 },
+  { id: "business", name: "Business", side: "business", sub: "VITRA Window Washing", at: 10, menu: false },
+  { id: "comms", name: "Phone & text", side: "both", sub: "Calls, texts and email", at: 20, menu: false },
+];
+const focusGroup = (id) => id.charAt(0).toUpperCase() + id.slice(1);   // "physical" -> the group "Physical" (#navPhysical, #physicalSub)
+
 // ------------------------------------------------------------------ the menu's drop-down groups
+// area: the drawer page a group sits on ("main" = the first page, "personal" / "business" = a side's page,
+// "set" = the cog's Settings page). Each personal focus is a group on the Personal page.
 const MENU_GROUPS = {
-  Money: { area: "main", at: 30, label: "Money", sub: "Business, personal, customers, truck" },
-  Health: { area: "main", at: 40, label: "Health", sub: "Workouts, nutrition, cookbook, bad habits" },
-  Goals: { area: "main", at: 50, label: "Goals", sub: "Business and personal goals" },
   Behave: { area: "set", at: 20, label: "How Jarvis behaves", sub: "Personality, voice, memory, rules, alerts" },
 };
+for (const f of FOCUSES) if (f.side === "personal") MENU_GROUPS[focusGroup(f.id)] = { area: "personal", at: f.at, label: f.name, sub: f.sub, focus: f.id };
 
 // ------------------------------------------------------------------ modules (features)
-// menu item: { id (the element's id), label, sub, at (order), group?, area ("main" | "set"), book (the screen it
+// side: "personal" | "business" | "both"; focus: one of FOCUSES (or none). A menu item may carry its own (Money and
+// Goals have one row on each side).
+// menu item: { id (the element's id), label, sub, at (order), group?, area ("main" | "personal" | "business" | "set"), book (the screen it
 //   opens), title (the screen's heading, used to highlight the item), match (a RegExp source for other headings),
 //   href (a link instead of a screen) }
 // tools: Jarvis's tool names this module owns, on either brain. today: the parts of the Today screen it fills.
 // kinds: where it can run. locked: can't be switched off. options: its own settings (as in SETTINGS, without the prefix).
 const MODULES = [
-  { id: "jarvis", name: "Jarvis", locked: true, kinds: ["phone", "pc"],
+  { id: "jarvis", name: "Jarvis", side: "both", locked: true, kinds: ["phone", "pc"],
     menu: [{ id: "navJarvis", label: "Jarvis", sub: "Talk to Jarvis", at: 10, area: "main", home: true }],
     tools: ["memory_save", "memory_update", "memory_forget", "web_search", "set_timer", "set_reminder", "list_timers", "cancel_timer", "app_data", "app_update"],
     today: ["reminders"] },
-  { id: "today", name: "Today", kinds: ["phone", "pc"],
+  { id: "today", name: "Today", side: "both", kinds: ["phone", "pc"],
     menu: [{ id: "navToday", label: "Today", sub: "Your whole day on one screen", at: 20, area: "main", book: "today", title: "TODAY" }],
     tools: [], today: ["weather"] },
-  { id: "money", name: "Money", kinds: ["phone", "pc"],
-    menu: [{ id: "moneyBiz", label: "Business", sub: "Accounts, spending, invoices", at: 10, group: "Money", area: "main", book: "business", title: "BUSINESS" },
-      { id: "moneyPers", label: "Personal", sub: "Your own accounts, spending", at: 20, group: "Money", area: "main", book: "personal", title: "PERSONAL" }],
+  { id: "money", name: "Money", side: "both", focus: "financial", kinds: ["phone", "pc"],
+    menu: [{ id: "moneyBiz", label: "Money", sub: "Business accounts, spending, unpaid invoices", at: 20, area: "business", side: "business", focus: "business", book: "business", title: "BUSINESS" },
+      { id: "moneyPers", label: "Money", sub: "Your own accounts and spending", at: 10, group: "Financial", area: "personal", side: "personal", focus: "financial", book: "personal", title: "PERSONAL" }],
     tools: ["money"], today: [] },
-  { id: "crm", name: "VITRA CRM", kinds: ["phone", "pc"],
-    menu: [{ id: "navCrmApp", label: "VITRA CRM", sub: "Dashboard, calendar, prospects, estimates, invoices", at: 30, group: "Money", area: "main", href: "crm/" }],
+  { id: "crm", name: "VITRA CRM", side: "business", focus: "business", kinds: ["phone", "pc"],
+    menu: [{ id: "navCrmApp", label: "VITRA CRM", sub: "Dashboard, calendar, prospects, estimates, invoices", at: 10, area: "business", href: "crm/" }],
     tools: ["crm", "crm_change"], today: ["business", "books"] },
-  { id: "checklist", name: "Truck checklist", kinds: ["phone", "pc"],
-    menu: [{ id: "navChk", label: "Truck checklist", sub: "Load the truck by voice: \"got the squeegees\"", at: 40, group: "Money", area: "main", book: "chk", title: "CHECKLISTS" }],
+  { id: "checklist", name: "Truck checklist", side: "business", focus: "business", kinds: ["phone", "pc"],
+    menu: [{ id: "navChk", label: "Truck checklist", sub: "Load the truck by voice: \"got the squeegees\"", at: 40, area: "business", book: "chk", title: "CHECKLISTS" }],
     tools: ["checklist"], today: ["checklist"] },
-  { id: "customers_old", name: "Customers (old backup)", kinds: ["phone", "pc"],
-    menu: [{ id: "navCrm", label: "Customers (old backup)", sub: "The Customer Factor reports", at: 50, group: "Money", area: "main", book: "crm", title: "CUSTOMERS" }],
+  { id: "customers_old", name: "Customers (old backup)", side: "business", focus: "business", kinds: ["phone", "pc"],
+    menu: [{ id: "navCrm", label: "Customers (old backup)", sub: "The Customer Factor reports", at: 60, area: "business", book: "crm", title: "CUSTOMERS" }],
     tools: [], today: [] },
-  { id: "fit", name: "Workouts", kinds: ["phone", "pc"],
-    menu: [{ id: "navFit", label: "Workouts", sub: "Routines, live logging, history", at: 10, group: "Health", area: "main", book: "fit", title: "WORKOUTS" }],
+  { id: "fit", name: "Workouts", side: "personal", focus: "physical", kinds: ["phone", "pc"],
+    menu: [{ id: "navFit", label: "Workouts", sub: "Routines, live logging, history", at: 10, group: "Physical", area: "personal", book: "fit", title: "WORKOUTS" }],
     tools: ["workout"], today: ["fit"] },
-  { id: "food", name: "Nutrition", kinds: ["phone", "pc"],
-    menu: [{ id: "navFood", label: "Nutrition", sub: "Calories, protein, carbs and fat", at: 20, group: "Health", area: "main", book: "food", title: "NUTRITION" }],
+  { id: "food", name: "Nutrition", side: "personal", focus: "physical", kinds: ["phone", "pc"],
+    menu: [{ id: "navFood", label: "Nutrition", sub: "Calories, protein, carbs and fat", at: 20, group: "Physical", area: "personal", book: "food", title: "NUTRITION" }],
     tools: ["food"], today: ["food"] },
-  { id: "cookbook", name: "Cookbook", kinds: ["phone", "pc"],
-    menu: [{ id: "navCook", label: "Cookbook", sub: "Recipes from Claude, cook mode with timers", at: 30, group: "Health", area: "main", book: "cook", title: "COOKBOOK" }],
+  { id: "cookbook", name: "Cookbook", side: "personal", focus: "physical", kinds: ["phone", "pc"],
+    menu: [{ id: "navCook", label: "Cookbook", sub: "Recipes from Claude, cook mode with timers", at: 30, group: "Physical", area: "personal", book: "cook", title: "COOKBOOK" }],
     tools: ["cookbook"], today: [] },
-  { id: "habits", name: "Dopamine hole", kinds: ["phone", "pc"],
-    menu: [{ id: "navDope", label: "Dopamine hole", sub: "Bad habits, slips and clean streaks", at: 40, group: "Health", area: "main", book: "dope", title: "DOPAMINE HOLE" }],
+  { id: "habits", name: "Dopamine hole", side: "personal", focus: "mental", kinds: ["phone", "pc"],
+    menu: [{ id: "navDope", label: "Dopamine hole", sub: "Bad habits, slips and clean streaks", at: 20, group: "Mental", area: "personal", book: "dope", title: "DOPAMINE HOLE" }],
     tools: ["dopamine"], today: ["habits"] },
-  { id: "goals", name: "Goals", kinds: ["phone", "pc"],
-    menu: [{ id: "goalsBiz", label: "Business goals", at: 10, group: "Goals", area: "main", book: "goalsBiz", title: "BUSINESS GOALS" },
-      { id: "goalsPers", label: "Personal goals", at: 20, group: "Goals", area: "main", book: "goalsPers", title: "PERSONAL GOALS", match: " BINGO$" }],
+  { id: "goals", name: "Goals", side: "both", kinds: ["phone", "pc"],
+    menu: [{ id: "goalsBiz", label: "Business goals", sub: "The goals for the year, box by box", at: 30, area: "business", side: "business", focus: "business", book: "goalsBiz", title: "BUSINESS GOALS" },
+      { id: "goalsPers", label: "Personal goals", sub: "Your bingo card for the year", at: 10, group: "Mental", area: "personal", side: "personal", focus: "mental", book: "goalsPers", title: "PERSONAL GOALS", match: " BINGO$" }],
     tools: [], today: [] },
-  { id: "play", name: "Play", kinds: ["phone", "pc"],
-    menu: [{ id: "navPlay", label: "Play", sub: "Games, quests and card packs", at: 60, area: "main", book: "play", title: "PLAY" }],
+  { id: "play", name: "Play", side: "personal", focus: "games", kinds: ["phone", "pc"],
+    menu: [{ id: "navPlay", label: "Play", sub: "Games, quests and card packs", at: 10, group: "Games", area: "personal", book: "play", title: "PLAY" }],
     tools: [], today: [] },
-  { id: "calls", name: "Calls", kinds: ["phone", "pc"],
-    menu: [{ id: "navCalls", label: "Calls", sub: "Calls Jarvis made for you, with transcripts", at: 70, area: "main", book: "calls", title: "CALLS" }],
+  { id: "calls", name: "Calls", side: "both", focus: "comms", kinds: ["phone", "pc"],
+    menu: [{ id: "navCalls", label: "Calls", sub: "Calls Jarvis made for you, with transcripts", at: 50, area: "main", book: "calls", title: "CALLS" }],
     tools: ["ai_call", "phone_call"], today: [] },
-  { id: "feedback", name: "Feedback & bugs", kinds: ["phone", "pc"],
-    menu: [{ id: "navFeedback", label: "Feedback & bugs", sub: "Report a problem or an idea for later", at: 80, area: "main", book: "fb", title: "FEEDBACK" }],
+  { id: "feedback", name: "Feedback & bugs", side: "both", kinds: ["phone", "pc"],
+    menu: [{ id: "navFeedback", label: "Feedback & bugs", sub: "Report a problem or an idea for later", at: 60, area: "main", book: "fb", title: "FEEDBACK" }],
     tools: ["feedback"], today: ["feedback"] },
   // no screen of their own: Jarvis's connections and helpers
-  { id: "calendar", name: "Calendar", kinds: ["phone", "pc"], menu: [],
+  { id: "calendar", name: "Calendar", side: "both", kinds: ["phone", "pc"], menu: [],
     tools: ["calendar_events", "calendar_add_event", "calendar_move_event", "calendar_delete_event"], today: ["calendar"] },
-  { id: "mail", name: "Email", kinds: ["phone", "pc"], menu: [],
+  { id: "mail", name: "Email", side: "both", focus: "comms", kinds: ["phone", "pc"], menu: [],
     tools: ["gmail_search", "gmail_read", "gmail_draft", "gmail_send", "gmail_archive", "gmail_mark_read", "gmail_trash", "gmail_bulk"], today: [] },
-  { id: "drive", name: "Google Drive", kinds: ["phone", "pc"], menu: [],
+  { id: "drive", name: "Google Drive", side: "both", kinds: ["phone", "pc"], menu: [],
     tools: ["drive_search", "drive_recent", "drive_read", "drive_create_doc", "drive_rename", "drive_move", "drive_trash"], today: [] },
-  { id: "contacts", name: "Contacts", kinds: ["phone", "pc"], menu: [], tools: ["contacts_find"], today: [] },
-  { id: "tasks", name: "To-do list", kinds: ["phone", "pc"], menu: [], tools: ["tasks_list", "tasks_add", "tasks_complete"], today: ["todos"] },
-  { id: "music", name: "Music", kinds: ["phone", "pc"], menu: [], tools: ["spotify_play", "spotify_control", "spotify"], today: [] },
-  { id: "texts", name: "Text messages", kinds: ["phone", "pc"], menu: [], tools: ["text_send", "texts_recent", "texts_read", "texts_send"], today: [] },
-  { id: "briefing", name: "Briefings & alerts", kinds: ["phone", "pc"], menu: [], tools: ["morning_briefing", "evening_recap", "heads_up"], today: [] },
-  { id: "pc", name: "PC control", kinds: ["phone", "pc"], menu: [],
+  { id: "contacts", name: "Contacts", side: "both", focus: "social", kinds: ["phone", "pc"], menu: [], tools: ["contacts_find"], today: [] },
+  { id: "tasks", name: "To-do list", side: "both", kinds: ["phone", "pc"], menu: [], tools: ["tasks_list", "tasks_add", "tasks_complete"], today: ["todos"] },
+  { id: "music", name: "Music", side: "personal", kinds: ["phone", "pc"], menu: [], tools: ["spotify_play", "spotify_control", "spotify"], today: [] },
+  { id: "texts", name: "Text messages", side: "both", focus: "comms", kinds: ["phone", "pc"], menu: [], tools: ["text_send", "texts_recent", "texts_read", "texts_send"], today: [] },
+  { id: "briefing", name: "Briefings & alerts", side: "both", kinds: ["phone", "pc"], menu: [], tools: ["morning_briefing", "evening_recap", "heads_up"], today: [] },
+  { id: "pc", name: "PC control", side: "both", kinds: ["phone", "pc"], menu: [],
     tools: ["laptop_do", "open_app", "open_website", "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_back"], today: [] },
-  { id: "costs", name: "Jarvis costs", kinds: ["phone", "pc"],
+  { id: "costs", name: "Jarvis costs", side: "both", kinds: ["phone", "pc"],
     menu: [{ id: "navCosts", label: "Jarvis costs", sub: "What Jarvis costs to run this month", at: 30, area: "set", book: "costs", title: "JARVIS COSTS" }],
     tools: ["jarvis_costs"], today: [] },
-  { id: "settings", name: "Settings", locked: true, kinds: ["phone", "pc"],
+  { id: "settings", name: "Settings", side: "both", locked: true, kinds: ["phone", "pc"],
     menu: [{ id: "navLook", label: "Colours", sub: "Pick the app's colour theme", at: 10, area: "set", book: "look", title: "COLOURS" },
       { id: "navPersona", label: "Personality", sub: "Humor, formality, detail and more", at: 10, group: "Behave", area: "set", book: "persona", title: "PERSONALITY" },
       { id: "navVoice", label: "Voice & listening", sub: "Speed, spoken replies, wake word, weather town", at: 20, group: "Behave", area: "set", book: "voice", title: "VOICE" },
@@ -2589,6 +2636,9 @@ const SETTINGS = {
     label: "Ring for at most", help: "After this the ringing stops by itself and the alert stays on screen.", unit: "min" },
   "alerts.snooze_minutes": { type: "number", def: 5, min: 1, max: 60, scope: "device", page: "system", group: "Phone app", kinds: ["phone"], native: true,
     label: "Snooze for", help: "How long Snooze waits before the timer or reminder rings again.", unit: "min" },
+  "menu.focuses": { type: "list", def: FOCUSES.filter((f) => f.side === "personal" && f.menu !== false).map((f) => f.id),
+    of: FOCUSES.filter((f) => f.side === "personal").map((f) => f.id), scope: "both", page: null, group: "Menu",
+    label: "Personal sections in the menu", help: "Which parts of your life the Personal menu shows, top to bottom." },
   "today.cards": { type: "list", def: TODAY_CARDS.map((c) => c.id), of: TODAY_CARDS.map((c) => c.id), scope: "both", page: null, group: "Today",
     label: "Today's cards", help: "Which cards the Today screen shows, top to bottom." },
 };
@@ -2697,45 +2747,59 @@ function todayPlan(device, values) {
 /** Every menu item with its module, for wiring (book), highlighting (title / match) and hiding. */
 function menuItems() {
   const out = [];
-  for (const m of MODULES) for (const it of m.menu) out.push({ ...it, module: m.id });
+  for (const m of MODULES) for (const it of m.menu) out.push({ side: m.side || "both", focus: m.focus || null, ...it, module: m.id });
   return out;
 }
 const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const itemHtml = (it, pad) => `${pad}<a href="${it.href || "#"}" id="${it.id}" class="ditem"><span>${escHtml(it.label)}${it.sub ? `<small>${escHtml(it.sub)}</small>` : ""}</span><em>›</em></a>\n`;
-/** The drawer's rows for one area ("main" = Screens, "set" = the cog's Settings page), built from the manifests.
- *  The same markup the menu had when it was written by hand (ids included), so everything wired to it still works. */
+/** The drawer's rows for one page ("main" = the first page, "personal" / "business" = one side of his life,
+ *  "set" = the cog's Settings page), built from the manifests. Item ids are stable, so what is wired to them keeps working.
+ *  The first page has a row for each side (#navPersonal, #navBusiness); a personal focus with nothing in it yet
+ *  still shows, with a note, because the sections are his map of his life. */
 function menuHtml(area) {
   const items = menuItems().filter((it) => it.area === area);
   const rows = items.filter((it) => !it.group).map((it) => ({ at: it.at, html: itemHtml(it, "  ") }));
+  if (area === "main") for (const [id, sd] of Object.entries(SIDES)) rows.push({ at: sd.at,
+    html: `  <a href="#" id="nav${focusGroup(id)}" class="ditem dside" data-page="${id}"><span>${escHtml(sd.label)}<small>${escHtml(sd.sub)}</small></span><em>›</em></a>\n` });
   for (const [name, g] of Object.entries(MENU_GROUPS)) {
     if (g.area !== area) continue;
     const kids = items.filter((it) => it.group === name).sort((a, b) => a.at - b.at);
-    if (!kids.length) continue;
+    if (!kids.length && !g.focus) continue;
     rows.push({ at: g.at, html: `  <a href="#" id="nav${name}" class="ditem" aria-expanded="false"><span>${escHtml(g.label)}<small>${escHtml(g.sub)}</small></span><em class="dchev">▸</em></a>\n` +
-      `  <div id="${name.toLowerCase()}Sub" class="dsub">\n${kids.map((k) => itemHtml(k, "    ")).join("")}  </div>\n` });
+      `  <div id="${name.toLowerCase()}Sub" class="dsub">\n${kids.map((k) => itemHtml(k, "    ")).join("") || '    <div class="dnone">Nothing here yet</div>\n'}  </div>\n` });
   }
   return rows.sort((a, b) => a.at - b.at).map((r) => r.html).join("");
 }
-/** Which item is current for a screen heading ("" = the talk screen), which groups to open, and whether the cog's
- *  page should show. hidden = module ids that are off (their items are hidden; a group with nothing left hides too). */
-function menuState(title, hiddenModules) {
+/** Which item is current for a screen heading ("" = the talk screen), which groups to open, and which drawer page
+ *  to show (page: "" | "personal" | "business" | "set"; settings = page is "set"). hidden = module ids that are off
+ *  (their items are hidden; a group with nothing left hides too, except a focus: that shows as empty). focuses = the
+ *  personal sections to show, in order (the setting "menu.focuses"); order = { group: position } for the page. */
+function menuState(title, hiddenModules, focuses) {
   const hide = new Set(hiddenModules || []), cur = {}, open = {}, gone = {}, groupLeft = {};
-  let settings = false;
+  let page = "";
   for (const it of menuItems()) {
     const on = it.home ? !title : !!title && ((it.title && it.title === title) || (it.match && new RegExp(it.match).test(title)));
     cur[it.id] = !!on;
     gone[it.id] = hide.has(it.module);
     if (it.group) { open[it.group] = open[it.group] || (!!on && !!it.book); if (!gone[it.id]) groupLeft[it.group] = true; }
-    if (on && it.area === "set") settings = true;
+    if (on && it.area !== "main") page = it.area;
   }
-  for (const name of Object.keys(MENU_GROUPS)) { open[name] = !!open[name]; gone["nav" + name] = !groupLeft[name]; }
-  return { cur, open, gone, settings };
+  const show = Array.isArray(focuses) ? focuses : FOCUSES.filter((f) => f.side === "personal" && f.menu !== false).map((f) => f.id);
+  const order = {};
+  for (const [name, g] of Object.entries(MENU_GROUPS)) {
+    open[name] = !!open[name];
+    if (g.focus) { gone["nav" + name] = !show.includes(g.focus); order[name] = show.indexOf(g.focus); }
+    else gone["nav" + name] = !groupLeft[name];
+  }
+  return { cur, open, gone, page, settings: page === "set", order };
 }
 
-return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, menuHtml, menuState };
+return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, menuHtml, menuState };
 
   })();
   $("dmain").insertAdjacentHTML("beforeend", CORE.menuHtml("main"));
+  $("dpers").insertAdjacentHTML("beforeend", CORE.menuHtml("personal"));   // a section per focus of his life
+  $("dbiz").insertAdjacentHTML("beforeend", CORE.menuHtml("business"));
   $("dsetHead").insertAdjacentHTML("afterend", CORE.menuHtml("set"));
   // What this device is and what's on for it. Starts from the defaults (and what the cloud said last time), then the
   // cloud's answer arrives (route core/boot): who am I, every device, my settings, which modules are on here.
@@ -2746,9 +2810,17 @@ return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTIN
   function coreApply(b) {
     if (!b || !b.device || !b.settings) return;
     Object.assign(core, { device: b.device, devices: b.devices || [], settings: b.settings, from: b.from || {}, modules: b.modules || core.modules, today: b.today || null, ready: true });
-    const st = CORE.menuState("", coreHidden());   // hide what's switched off here
-    for (const id in st.gone) { const e = $(id); if (e) { e.hidden = st.gone[id]; if (id.startsWith("nav") && CORE.MENU_GROUPS[id.slice(3)] && st.gone[id]) subOpen(id.slice(3), false); } }
+    menuApply();
     window.dispatchEvent(new CustomEvent("jarvis:core"));
+  }
+  // Hide what's switched off here, and put the Personal sections in his order (the setting "menu.focuses").
+  function menuApply() {
+    const st = CORE.menuState("", coreHidden(), core.settings["menu.focuses"]);
+    for (const id in st.gone) { const e = $(id); if (!e) continue; e.hidden = st.gone[id];
+      const g = id.startsWith("nav") && CORE.MENU_GROUPS[id.slice(3)] ? id.slice(3) : "";
+      if (g) { const sub = $(g.toLowerCase() + "Sub"); sub.hidden = st.gone[id]; if (st.gone[id]) subOpen(g, false); } }
+    for (const g of Object.keys(st.order).filter((x) => st.order[x] >= 0).sort((a, b) => st.order[a] - st.order[b])) {
+      const row = $("nav" + g), sub = $(g.toLowerCase() + "Sub"); row.parentNode.appendChild(row); row.parentNode.appendChild(sub); }
   }
   async function coreCall(route, payload) {
     const auth = await authHeaders();
@@ -2835,9 +2907,9 @@ return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTIN
     menuBtn.setAttribute("aria-expanded", open); drawer.setAttribute("aria-hidden", !open);
     if (open && !was) {   // show which screen you're on
       const m = $("money").classList.contains("on") && $("mtitle").textContent;
-      const st = CORE.menuState(m || "", coreHidden());   // which row is this screen's, which groups to open (from the manifests)
+      const st = CORE.menuState(m || "", coreHidden(), core.settings["menu.focuses"]);   // which row is this screen's, which groups to open (from the manifests)
       for (const id in st.cur) { const e = $(id); if (e) e.classList.toggle("cur", st.cur[id]); }
-      showSettings(st.settings);   // the cog's page holds Jarvis costs and the settings pages, so open there from them
+      showPage(st.page);   // on a screen, the menu opens on that screen's page: Personal, Business, or the cog's Settings
       for (const g in st.open) subOpen(g, st.open[g]);   // on one of their screens, show the group open
       menuStep = nav.push(() => setMenu(false));
     }
@@ -2847,16 +2919,21 @@ return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTIN
   }
   menuBtn.onclick = (e) => { e.preventDefault(); setMenu(!document.body.classList.contains("menu")); };
   $("scrim").onclick = () => setMenu(false);
-  // One "Money" item (Ben, 2026-11-19) that opens its two books, Business and Personal, underneath.
-  // The cog next to the name swaps the list for Settings (Jarvis costs + this device's settings).
-  function showSettings(on) { drawer.classList.toggle("set", on); $("cog").setAttribute("aria-pressed", on); }
-  $("cog").onclick = (e) => { e.preventDefault(); showSettings(!drawer.classList.contains("set")); };
-  $("dback").onclick = (e) => { e.preventDefault(); showSettings(false); };
-  // Goals works the same way (Business goals / Personal goals; just the menu for now, 2026-11-19).
+  // The drawer's pages. "" = the first page: Jarvis, Today, then the two sides of his life (Ben, 2026-12-01: "a split
+  // between personal and business"). "personal" = a section per focus (Physical, Mental, ...), "business" = VITRA,
+  // "set" = the cog next to the name (Jarvis costs + this device's settings).
+  const PAGE_CLASS = { personal: "pers", business: "biz", set: "set" };
+  function showPage(name) {
+    for (const p in PAGE_CLASS) drawer.classList.toggle(PAGE_CLASS[p], p === name);
+    $("cog").setAttribute("aria-pressed", name === "set"); drawer.scrollTop = 0;
+  }
+  $("cog").onclick = (e) => { e.preventDefault(); showPage(drawer.classList.contains("set") ? "" : "set"); };
+  for (const b of drawer.querySelectorAll(".dback")) b.onclick = (e) => { e.preventDefault(); showPage(""); };
+  for (const b of drawer.querySelectorAll(".dside")) b.onclick = (e) => { e.preventDefault(); showPage(b.dataset.page); };
   function subOpen(name, on) { $("nav" + name).setAttribute("aria-expanded", on); $(name.toLowerCase() + "Sub").classList.toggle("on", on); }
-  // Fewer buttons (Ben, 2026-11-21): Money also holds Customers; Health = Workouts, Nutrition, Dopamine hole;
-  // the cog's page has "How Jarvis behaves" over Personality, Voice, Memory, Ask-first rules, Alerts.
-  const GROUPS = Object.keys(CORE.MENU_GROUPS);   // Money, Health, Goals, Behave (core_calc.js)
+  // Drop-downs: each personal focus (Physical = Workouts, Nutrition, Cookbook; Mental = goals, habits; ...), and on
+  // the cog's page "How Jarvis behaves" over Personality, Voice, Memory, Ask-first rules, Alerts.
+  const GROUPS = Object.keys(CORE.MENU_GROUPS);   // core_calc.js
   for (const name of GROUPS) $("nav" + name).onclick = (e) => {   // one group open at a time, so the list stays short
     e.preventDefault();
     const open = $("nav" + name).getAttribute("aria-expanded") !== "true";
@@ -2891,6 +2968,7 @@ return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTIN
   drawer.addEventListener("touchend", (e) => { if (swipeX !== null && swipeX - e.changedTouches[0].clientX > 60) setMenu(false); swipeX = null; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
   // Mk2: apply what the cloud said last time straight away (so nothing flickers), then ask it again.
+  menuApply();
   if (!CORE_DEMO) { try { coreApply(JSON.parse(localStorage.getItem(CORE_KEY) || "null")); } catch {} setTimeout(coreBoot, 0); }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) coreBoot(); });   // back in front: settings may have changed elsewhere
 
@@ -7855,7 +7933,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone a64af55+changes \u00b7 built 2026-12-01 07:45";
+    const APP_VERSION = "phone f888353+changes \u00b7 built 2026-12-01 07:57";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
