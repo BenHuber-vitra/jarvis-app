@@ -228,6 +228,16 @@
   #drawer .ditem.dside em { font-size: 18px; color: var(--th-soft); }
   #drawer .ditem.dside.cur { box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 0 16px rgba(var(--th-a),0.2), inset 3px 0 0 var(--th-a-hex); }
   #drawer .dnone { padding: 6px 20px 10px 40px; font-size: 14px; color: var(--muted); font-style: italic; }
+  /* a section's assistant is its first row: marked with a small glowing dot */
+  #drawer .ditem[id^="bot"] span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 50%; vertical-align: 2px;
+    background: var(--th-a-hex); box-shadow: 0 0 9px rgba(var(--th-a),0.9); }
+  /* who he is talking to, when it isn't plain Jarvis: the name in the header gives way to a chip (tap = back to Jarvis).
+     In the header, not over the core: the timer and music cards own the corners of the stage. */
+  #botchip { display: none; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 999px; border: 1px solid rgba(var(--th-a),0.55); background: rgba(var(--th-a),0.18);
+    color: #fff; font: 600 11px/1 "Orbitron", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; box-shadow: 0 0 18px rgba(var(--th-a),0.25); }
+  #botchip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--th-a-hex); box-shadow: 0 0 9px rgba(var(--th-a),0.9); }
+  #botchip i { font-style: normal; font-size: 12px; color: var(--th-soft); letter-spacing: 0; }
+  body.bot #botchip { display: flex; animation: dfade 0.25s ease-out; } body.bot header .brand { display: none; }
   #drawer .ditem[hidden], #drawer .dsub[hidden], #drawer .dsect[hidden] { display: none; }
   /* ---------------------------------------------------------------- Money screen */
   #money { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; background: var(--bg0);
@@ -2209,7 +2219,7 @@
     abortCtl = new AbortController();
     try {
       const r = await call("", { method: "POST", headers: { "content-type": "application/json" }, signal: abortCtl.signal,
-        body: JSON.stringify({ text, tz: TZ, device: (window.jarvisCore && window.jarvisCore.device().id) || "phone", page: (window.jarvisPage && window.jarvisPage()) || "Talk", version: window.JARVIS_VERSION || "" }) });   // page + version: for "log a bug" (Feedback & Bugs)
+        body: JSON.stringify({ text, tz: TZ, device: (window.jarvisCore && window.jarvisCore.device().id) || "phone", page: (window.jarvisPage && window.jarvisPage()) || "Talk", version: window.JARVIS_VERSION || "", focus: (window.jarvisBot && window.jarvisBot()) || "" }) });   // page + version: for "log a bug" (Feedback & Bugs)
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
       let sse = "";
       while (true) {
@@ -2496,20 +2506,23 @@ const SIDES = {
 };
 // From his notebook ("a personality for each focus"). menu: false = no section of its own in the menu until it has
 // something (he wrote "not much" next to Marriage and Family). Which personal ones show, and in what order, is the
-// setting "menu.focuses".
+// setting "menu.focuses". about = what its assistant is for ("Talk about ...", and what the brain is told).
 const FOCUSES = [
-  { id: "physical", name: "Physical", side: "personal", sub: "Gym, food, cooking", at: 10 },
-  { id: "mental", name: "Mental", side: "personal", sub: "Goals, habits, values", at: 20 },
-  { id: "intellectual", name: "Intellectual", side: "personal", sub: "Learning, books, ideas", at: 30 },
-  { id: "spiritual", name: "Spiritual", side: "personal", sub: "Study, lessons, spiritual goals", at: 40 },
-  { id: "social", name: "Social", side: "personal", sub: "Friends, texts, calls to make", at: 50 },
-  { id: "financial", name: "Financial", side: "personal", sub: "Your own money", at: 60 },
-  { id: "marriage", name: "Marriage", side: "personal", sub: "Dates, the two of you", at: 70, menu: false },
-  { id: "family", name: "Family", side: "personal", sub: "Birthdays, family", at: 80, menu: false },
-  { id: "games", name: "Games", side: "personal", sub: "For when you're bored", at: 90 },
-  { id: "business", name: "Business", side: "business", sub: "VITRA Window Washing", at: 10, menu: false },
-  { id: "comms", name: "Phone & text", side: "both", sub: "Calls, texts and email", at: 20, menu: false },
+  { id: "physical", name: "Physical", side: "personal", sub: "Gym, food, cooking", about: "training, food and recovery", at: 10 },
+  { id: "mental", name: "Mental", side: "personal", sub: "Goals, habits, values", about: "goals, habits and how you think", at: 20 },
+  { id: "intellectual", name: "Intellectual", side: "personal", sub: "Learning, books, ideas", about: "learning, books and ideas", at: 30 },
+  { id: "spiritual", name: "Spiritual", side: "personal", sub: "Study, lessons, spiritual goals", about: "study, lessons and spiritual goals", at: 40 },
+  { id: "social", name: "Social", side: "personal", sub: "Friends, texts, calls to make", about: "friends and keeping in touch", at: 50 },
+  { id: "financial", name: "Financial", side: "personal", sub: "Your own money", about: "your own money", at: 60 },
+  { id: "marriage", name: "Marriage", side: "personal", sub: "Dates, the two of you", about: "the two of you", at: 70, menu: false },
+  { id: "family", name: "Family", side: "personal", sub: "Birthdays, family", about: "your family", at: 80, menu: false },
+  { id: "games", name: "Games", side: "personal", sub: "For when you're bored", about: "games and puzzles", at: 90 },
+  { id: "business", name: "Business", side: "business", sub: "VITRA Window Washing", about: "VITRA: customers, money and goals", at: 10, menu: false },
+  { id: "comms", name: "Phone & text", side: "both", sub: "Calls, texts and email", about: "calls, texts and email", at: 20, menu: false },
 ];
+// The assistant of a focus. Until the team has names, voices and faces (Phase A, step 3) each is "<Focus> bot"
+// (Ben, 2026-12-01: "just label them as spiritual bot, mental bot etc.").
+const botName = (f) => f.name + " bot";
 const focusGroup = (id) => id.charAt(0).toUpperCase() + id.slice(1);   // "physical" -> the group "Physical" (#navPhysical, #physicalSub)
 
 // ------------------------------------------------------------------ the menu's drop-down groups
@@ -2564,6 +2577,12 @@ const MODULES = [
   { id: "goals", name: "Goals", side: "both", kinds: ["phone", "pc"],
     menu: [{ id: "goalsBiz", label: "Business goals", sub: "The goals for the year, box by box", at: 30, area: "business", side: "business", focus: "business", book: "goalsBiz", title: "BUSINESS GOALS" },
       { id: "goalsPers", label: "Personal goals", sub: "Your bingo card for the year", at: 10, group: "Mental", area: "personal", side: "personal", focus: "mental", book: "goalsPers", title: "PERSONAL GOALS", match: " BINGO$" }],
+    tools: [], today: [] },
+  // The team. Every section's first row is its assistant (Ben, 2026-12-01: "each section needs to have the chatbot in
+  // as the first option"): a row with `bot` opens the talk screen with that one answering (menu.js setBot).
+  { id: "team", name: "The team", side: "both", kinds: ["phone", "pc"],
+    menu: FOCUSES.filter((f) => f.side !== "both").map((f) => ({ id: "bot" + focusGroup(f.id), label: botName(f), sub: "Talk about " + f.about, at: 0,
+      ...(f.side === "personal" ? { group: focusGroup(f.id), area: "personal" } : { area: "business" }), side: f.side, focus: f.id, bot: f.id })),
     tools: [], today: [] },
   { id: "play", name: "Play", side: "personal", focus: "games", kinds: ["phone", "pc"],
     menu: [{ id: "navPlay", label: "Play", sub: "Games, quests and card packs", at: 10, group: "Games", area: "personal", book: "play", title: "PLAY" }],
@@ -2752,6 +2771,14 @@ function menuItems() {
 }
 const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const itemHtml = (it, pad) => `${pad}<a href="${it.href || "#"}" id="${it.id}" class="ditem"><span>${escHtml(it.label)}${it.sub ? `<small>${escHtml(it.sub)}</small>` : ""}</span><em>›</em></a>\n`;
+/** What the brain is told for a turn when he is talking to a section's assistant ("" = plain Jarvis). */
+function botNote(id) {
+  const f = FOCUSES.find((x) => x.id === id);
+  if (!f) return "";
+  return `Ben opened the ${botName(f)} from his menu: his assistant for ${f.about}. Answer from that part of his life and stay on it ` +
+    `unless he asks for something else. You are the same assistant underneath: the same memory, tools and ask-first rules. ` +
+    `Don't say the bot's name in every reply.`;
+}
 /** The drawer's rows for one page ("main" = the first page, "personal" / "business" = one side of his life,
  *  "set" = the cog's Settings page), built from the manifests. Item ids are stable, so what is wired to them keeps working.
  *  The first page has a row for each side (#navPersonal, #navBusiness); a personal focus with nothing in it yet
@@ -2773,15 +2800,17 @@ function menuHtml(area) {
 /** Which item is current for a screen heading ("" = the talk screen), which groups to open, and which drawer page
  *  to show (page: "" | "personal" | "business" | "set"; settings = page is "set"). hidden = module ids that are off
  *  (their items are hidden; a group with nothing left hides too, except a focus: that shows as empty). focuses = the
- *  personal sections to show, in order (the setting "menu.focuses"); order = { group: position } for the page. */
-function menuState(title, hiddenModules, focuses) {
+ *  personal sections to show, in order (the setting "menu.focuses"); order = { group: position } for the page.
+ *  bot = the focus whose assistant he is talking to on the talk screen ("" = Jarvis): its row is the current one. */
+function menuState(title, hiddenModules, focuses, bot) {
   const hide = new Set(hiddenModules || []), cur = {}, open = {}, gone = {}, groupLeft = {};
   let page = "";
   for (const it of menuItems()) {
-    const on = it.home ? !title : !!title && ((it.title && it.title === title) || (it.match && new RegExp(it.match).test(title)));
+    const on = it.bot ? !title && bot === it.bot : it.home ? !title && !bot
+      : !!title && ((it.title && it.title === title) || (it.match && new RegExp(it.match).test(title)));
     cur[it.id] = !!on;
     gone[it.id] = hide.has(it.module);
-    if (it.group) { open[it.group] = open[it.group] || (!!on && !!it.book); if (!gone[it.id]) groupLeft[it.group] = true; }
+    if (it.group) { open[it.group] = open[it.group] || (!!on && !!(it.book || it.bot)); if (!gone[it.id]) groupLeft[it.group] = true; }
     if (on && it.area !== "main") page = it.area;
   }
   const show = Array.isArray(focuses) ? focuses : FOCUSES.filter((f) => f.side === "personal" && f.menu !== false).map((f) => f.id);
@@ -2794,7 +2823,7 @@ function menuState(title, hiddenModules, focuses) {
   return { cur, open, gone, page, settings: page === "set", order };
 }
 
-return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, menuHtml, menuState };
+return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, botName, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, botNote, menuHtml, menuState };
 
   })();
   $("dmain").insertAdjacentHTML("beforeend", CORE.menuHtml("main"));
@@ -2907,7 +2936,7 @@ return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, focusGroup, MENU_GROUPS, 
     menuBtn.setAttribute("aria-expanded", open); drawer.setAttribute("aria-hidden", !open);
     if (open && !was) {   // show which screen you're on
       const m = $("money").classList.contains("on") && $("mtitle").textContent;
-      const st = CORE.menuState(m || "", coreHidden(), core.settings["menu.focuses"]);   // which row is this screen's, which groups to open (from the manifests)
+      const st = CORE.menuState(m || "", coreHidden(), core.settings["menu.focuses"], bot);   // which row is this screen's, which groups to open (from the manifests)
       for (const id in st.cur) { const e = $(id); if (e) e.classList.toggle("cur", st.cur[id]); }
       showPage(st.page);   // on a screen, the menu opens on that screen's page: Personal, Business, or the cog's Settings
       for (const g in st.open) subOpen(g, st.open[g]);   // on one of their screens, show the group open
@@ -2962,7 +2991,27 @@ return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, focusGroup, MENU_GROUPS, 
   coverCheck();
   // money.js wires the money screens.
   // "Jarvis" = the talk screen: close whatever screen is on top of it.
-  $("navJarvis").onclick = (e) => { e.preventDefault(); nav.home(); };
+  $("navJarvis").onclick = (e) => { e.preventDefault(); nav.home(); setBot(""); };
+  // ------------------------------------------------------------------ each section's assistant
+  // The first row of every section is its bot (Ben, 2026-12-01). Tapping it opens the talk screen with that one
+  // answering: the header shows who (a chip in place of the name), the phone sends `focus` with each request (window.jarvisBot) and the laptop
+  // window tells its Jarvis (the page listens for "jarvis:bot"). "Jarvis" in the menu, or the chip's x, goes back.
+  // Kept for this visit only (sessionStorage), so a fresh open is always Jarvis.
+  let bot = ""; try { bot = sessionStorage.getItem("jarvis.bot") || ""; } catch {}
+  const botOf = (id) => CORE.FOCUSES.find((f) => f.id === id) || null;
+  const chip = document.createElement("button"); chip.id = "botchip"; chip.type = "button"; menuBtn.parentNode.appendChild(chip);   // in the header, where the name is
+  window.jarvisBot = () => bot;
+  window.jarvisBotInfo = () => { const f = botOf(bot); return f ? { focus: f.id, name: CORE.botName(f), about: f.about } : null; };
+  function setBot(id) {
+    const f = botOf(id); bot = f ? f.id : "";
+    try { sessionStorage.setItem("jarvis.bot", bot); } catch {}
+    chip.innerHTML = f ? `<span></span><i aria-hidden="true">✕</i>` : ""; if (f) chip.firstChild.textContent = CORE.botName(f);
+    document.body.classList.toggle("bot", !!f); chip.setAttribute("aria-label", f ? `Talking to the ${CORE.botName(f)}. Tap to go back to Jarvis.` : "");
+    window.dispatchEvent(new CustomEvent("jarvis:bot", { detail: window.jarvisBotInfo() }));
+  }
+  chip.onclick = () => setBot("");
+  for (const it of CORE.menuItems()) if (it.bot && $(it.id)) $(it.id).onclick = (e) => { e.preventDefault(); nav.home(); setBot(it.bot); };
+  setBot(bot);
   let swipeX = null;   // swipe the drawer left to close it
   drawer.addEventListener("touchstart", (e) => { swipeX = e.touches[0].clientX; }, { passive: true });
   drawer.addEventListener("touchend", (e) => { if (swipeX !== null && swipeX - e.changedTouches[0].clientX > 60) setMenu(false); swipeX = null; });
@@ -7933,7 +7982,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone f888353+changes \u00b7 built 2026-12-01 07:57";
+    const APP_VERSION = "phone 3f2893d+changes \u00b7 built 2026-12-01 08:11";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
