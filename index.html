@@ -1972,7 +1972,7 @@
 <div id="unpaired"><div class="box">
   <h2>J.A.R.V.I.S.</h2>
   <p>This phone isn't paired with Jarvis.</p>
-  <p class="small">Ask Jarvis on the laptop for a pairing code, then scan it with this phone's camera.</p>
+  <p class="small" id="unpairedHow">Ask Jarvis on the laptop for a pairing code, then scan it with this phone's camera.</p>
 </div></div>
 <div id="signin"><form id="sf">
   <h2>J.A.R.V.I.S.</h2>
@@ -2903,6 +2903,8 @@ return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTIN
   const NATIVE_APP = { scheme: "jarvisapp", pkg: "com.benhuber.jarvis" };
   if (NATIVE) {
     const row = $("napp"); row.hidden = false;
+    // no code to scan in here: a scanned code opens Chrome, not this app. The pairing comes from the old app's row.
+    $("unpairedHow").innerHTML = "No code needed. Open your <b>old Jarvis app</b>, then the menu, the cog, and tap <b>Open in the new Jarvis app</b>. If that row is missing, close the old app and open it again.";
     $("nappSub").textContent = `Version ${NATIVE.info.version || "?"} · tap to look for an update`;
     row.onclick = (e) => { e.preventDefault(); $("nappState").textContent = "Checking…"; NATIVE.checkUpdate(); };
     window.addEventListener("jarvis:native", (e) => { const d = e.detail || {};
@@ -7772,7 +7774,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone c555b7c+changes \u00b7 built 2026-11-30 19:39";
+    const APP_VERSION = "phone 2753255+changes \u00b7 built 2026-11-30 19:50";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
