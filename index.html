@@ -1782,6 +1782,14 @@
   #money .setrow .setscope { margin-top: 6px; }
   #money .setrow .setscope select { font-size: 13px; padding: 3px 6px; color: var(--muted); }
 
+  /* Check-ins (Phase C, step 1): the page, a time setting, and today's one thing on Today. */
+  #money .setrow .settime { background: rgba(var(--th-input), 0.6); border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 6px; color-scheme: dark; }
+  #money .cknplan { font-size: 17px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+  #money .cknrow { align-items: flex-start; } #money .cknrow .meta { white-space: normal; line-height: 1.35; }
+  #money .ckntext { margin-top: 3px; color: var(--ink2); } #money .cknst { margin-top: 3px; color: var(--th-pale); overflow-wrap: anywhere; }
+  #money .cknst.lapsed, #money .cknst.skipped { color: var(--muted); }
+  #money .tdplan { margin-top: 10px; font-size: 16px; line-height: 1.35; color: #fff; overflow-wrap: anywhere; }
+  #money .tdplan span { display: block; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--th-pale); margin-bottom: 2px; }
   /* About me (Phase B, step 2): his values, strengths, own words and goals. */
   #money .abflash { margin: 0 0 12px; color: var(--th-pale); } #money .abflash.err { color: #ff8a8a; }
   #money .abcard .btns { margin-top: 12px; } #money .abcard .empty { margin-top: 4px; }
@@ -2015,6 +2023,11 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   .msg.user .who { color: var(--magenta); } .msg.user .body { color: #e4d3e6; } .msg.info .body { font-size: 14px; color: var(--muted); font-style: italic; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   #controls { display: flex; align-items: center; gap: 10px; padding: 8px 12px 16px; z-index: 2; flex: none; }
+  /* quick answers under a check-in (Phase C) */
+  #cichips { display: none; flex-wrap: wrap; gap: 8px; padding: 8px 12px 0; z-index: 2; flex: none; }
+  #cichips.on { display: flex; }
+  #cichips button { padding: 8px 14px; border-radius: 18px; border: 1px solid var(--cyan); background: rgba(79,216,255,0.12); color: #eaf2ff; font: inherit; font-size: 14px; }
+  #cichips button.x { border-color: var(--line); background: transparent; color: var(--muted); }
   #modes { display: flex; gap: 6px; padding: 8px 12px 0; z-index: 2; flex: none; }
   #modes button { flex: 1; padding: 6px 0; border-radius: 16px; border: 1px solid var(--line); background: transparent; color: var(--muted);
     font-family: "Rajdhani", sans-serif; font-size: 13px; letter-spacing: 0.04em; }
@@ -2108,6 +2121,7 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   <div id="status"><span id="statetxt">STANDBY</span><span class="sub" id="substate">Tap the button to talk</span></div>
 </div>
 <div id="log"></div>
+<div id="cichips" aria-label="Quick answers"></div>
 <div id="modes" role="group" aria-label="How to talk"><button data-mode="conversation">Conversation</button><button data-mode="review">Voice + review</button><button data-mode="typing">Typing</button><select id="brainSel" aria-label="Which model answers" title="Which model answers"><option value="haiku">Haiku 5.5 · fast</option><option value="opus">Opus 5.5 · smartest</option></select></div>
 <div id="controls">
   <button id="talk" aria-label="Talk to Jarvis">TALK</button>
@@ -2777,6 +2791,9 @@ const MODULES = [
   { id: "about", name: "About me", side: "personal", focus: "mental", kinds: ["phone", "pc"],
     menu: [{ id: "navAbout", label: "About me", sub: "Your values, strengths and goals: what the team knows about you", at: 5, group: "Mental", area: "personal", book: "about", title: "ABOUT ME" }],
     tools: ["about_me"], today: [] },
+  { id: "checkins", name: "Check-ins", side: "both", kinds: ["phone", "pc"],
+    menu: [{ id: "navCheckins", label: "Check-ins", sub: "When Jarvis and the team check in with you", at: 15, area: "set", book: "checkins", title: "CHECK-INS" }],
+    tools: ["check_in"], today: ["plan"] },
   { id: "mentor", name: "Keeping you on track", side: "both", focus: "mental", kinds: ["phone", "pc"], menu: [],
     tools: ["on_track"], today: [] },
   { id: "library", name: "Library", side: "both", kinds: ["phone", "pc"],
@@ -2840,7 +2857,7 @@ const MODULES = [
 // The Today screen's cards, top to bottom, and the parts each one shows. Which cards appear and in what order is
 // the setting "today.cards" (Phase 3 lets Ben arrange them); a part only shows when its module is on.
 const TODAY_CARDS = [
-  { id: "head", name: "Greeting and weather", parts: ["weather"] },
+  { id: "head", name: "Greeting and weather", parts: ["weather", "plan"] },
   { id: "business", name: "Business", parts: ["business", "books"] },
   { id: "day", name: "Your day", parts: ["calendar", "reminders", "todos"] },
   { id: "health", name: "Health", parts: ["fit", "food"] },
@@ -2851,6 +2868,17 @@ const TODAY_CARDS = [
 // ------------------------------------------------------------------ settings in layers
 // scope: "global" (one value for everything) | "device" (each device has its own) | "both" (a global choice a
 // device may override). type: bool | number | choice | text | list. `page` = the settings page that shows it.
+// Check-ins (Phase C): what Jarvis and the team ask Ben through the day. member = who asks (a TEAM id; Jarvis asks when
+// that member is switched off); def = the default time; rank = what is kept when the day's limit is reached (1 first).
+// Each gets a switch and a time in SETTINGS below; the rules for when one has nothing to ask are in tools_checkin.ts.
+const CHECKINS = [
+  { id: "morning", name: "Morning plan", member: "jarvis", def: "07:00", rank: 2, about: "From Jarvis: the one thing that would make today a win. Your answer becomes today's plan, shown on Today." },
+  { id: "lunch", name: "Lunch", member: "coach", def: "12:30", rank: 4, about: "From The Coach, only when nothing is logged for lunch yet. Answer with what you ate and it's logged." },
+  { id: "train", name: "Did you train?", member: "coach", def: "18:00", rank: 3, about: "From The Coach, only on a gym day with no workout logged (or when the week is running out). 'Yes' logs it." },
+  { id: "dinner", name: "Dinner", member: "coach", def: "19:30", rank: 5, about: "From The Coach, only when nothing is logged for dinner yet." },
+  { id: "evening", name: "Evening wins and losses", member: "mentor", def: "21:00", rank: 1, about: "From The Mentor: the habits you haven't marked today, and whether the morning's plan got done. 'All wins' marks them." },
+];
+
 const SETTINGS = {
   "devices.pc_online_seconds": { type: "number", def: 35, min: 20, max: 600, scope: "global", page: "system", group: "On and off",
     label: "A computer counts as on", help: "If it checked in within this many seconds. A computer that is off or asleep gets no spoken alerts or requests.", unit: "sec" },
@@ -2878,6 +2906,15 @@ const SETTINGS = {
     label: "Personal sections in the menu", help: "Which parts of your life the Personal menu shows, top to bottom." },
   "team.stay_minutes": { type: "number", def: 3, min: 0, max: 30, scope: "global", page: "team", group: "Talking",
     label: "Stay with the same one for", help: "After you ask for someone by name, or Jarvis brings one in, your next things go to them for this long. 0 = every new thing starts with whoever answers first.", unit: "min" },
+  "checkins.on": { type: "bool", def: true, scope: "global", page: "checkins", group: "All check-ins",
+    label: "Check-ins", help: "Jarvis and the team ask you things through the day; whatever you answer is logged in one step. Never during your quiet hours." },
+  "checkins.max_day": { type: "number", def: 4, min: 1, max: 8, scope: "global", page: "checkins", group: "All check-ins",
+    label: "At most", help: "On a full day the evening one and the morning one are kept, and the least important is left out.", unit: "a day" },
+  "checkins.open_minutes": { type: "number", def: 180, min: 15, max: 720, scope: "global", page: "checkins", group: "All check-ins",
+    label: "Wait for your answer for", help: "After this long an unanswered check-in is dropped, and what you say next is no longer taken as its answer.", unit: "min" },
+  ...Object.fromEntries(CHECKINS.flatMap((c) => [
+    [`checkins.${c.id}.on`, { type: "bool", def: true, scope: "global", page: "checkins", group: c.name, label: c.name, help: c.about }],
+    [`checkins.${c.id}.time`, { type: "time", def: c.def, scope: "global", page: "checkins", group: c.name, label: "At", help: "Your local time. It goes out within the hour after this, or not at all that day." }]])),
   "mentor.briefing": { type: "bool", def: true, scope: "global", page: "team", group: "Keeping you on track",
     label: "A line in the morning briefing", help: "When something is slipping (a habit, your workouts, your food log, a goal), the briefing ends with one line about it. One line a day at most." },
   "mentor.recap": { type: "bool", def: true, scope: "global", page: "team", group: "Keeping you on track",
@@ -2915,6 +2952,11 @@ function cleanSetting(key, value) {
   if (d.type === "choice") {
     if (!d.options.some(([v]) => v === value)) throw new Error(`${d.label} must be one of: ${d.options.map(([, l]) => l).join(", ")}.`);
     return value;
+  }
+  if (d.type === "time") {   // a time of day, 24-hour "HH:MM"
+    const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(value ?? "").trim());
+    if (!m) throw new Error(`${d.label} needs a time like 07:30.`);
+    return m[1].padStart(2, "0") + ":" + m[2];
   }
   if (d.type === "list") {
     if (!Array.isArray(value)) throw new Error(`${d.label} needs a list.`);
@@ -3082,7 +3124,7 @@ function aboutText(about, brief) {
   return out.join("\n");
 }
 
-return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberOwn, teamOf, memberFor, memberInitial, teamNamed, memberNote, botName, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, botNote, menuHtml, menuState, ABOUT_LIMITS, aboutOf, aboutText };
+return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberOwn, teamOf, memberFor, memberInitial, teamNamed, memberNote, botName, focusGroup, MENU_GROUPS, MODULES, TODAY_CARDS, CHECKINS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, botNote, menuHtml, menuState, ABOUT_LIMITS, aboutOf, aboutText };
 
   })();
   $("dmain").insertAdjacentHTML("beforeend", CORE.menuHtml("main"));
@@ -3397,8 +3439,12 @@ return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberO
     if (d && d.type === "open") {
       const cid = (() => { try { return new URL(d.url, location.href).searchParams.get("call"); } catch { return null; } })();
       if (cid && window.jarvisShowCall) { window.jarvisShowCall(cid); return; }
+      if (/[?&]checkin=/.test(String(d.url || ""))) {   // a tapped check-in: the talk screen, with the question and its quick answers
+        if ($("money").classList.contains("on") || document.body.classList.contains("menu")) nav.home();
+        CHECKIN.refresh(); return; }
       wantAsk(d.url); runPendingAsk(); return; }
     if (!d || d.type !== "alarm") return;
+    if (d.kind === "checkin") { CHECKIN.refresh(true); return; }   // from the one who asked, not as a Jarvis alarm
     TIMERS.refresh();
     add("jarvis", "Jarvis", d.body);
     if (document.visibilityState === "visible" && S.state === "idle") { const v = speaker(++generation); v.say(d.body); v.end();
@@ -3520,6 +3566,52 @@ return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberO
     if (document.visibilityState === "visible") autoListen();
     else if (S.state === "listening") stopListening();   // left the app mid-sentence: send what was said
   });
+
+  // ------------------------------------------------------------------ check-ins (Phase C)
+  // A check-in waiting for his answer shows as a message from the one who asked, with quick answers under it. Whatever
+  // he then says or types is taken as the answer by the cloud (tools_checkin.ts); a quick answer is sent as if he said
+  // it. Looked up when the app opens or comes back, when its alert arrives or is tapped, and after each reply.
+  // The demo: window.jarvisDemoCheckin("train" | "lunch" | "evening" | "morning").
+  const CHECKIN = (() => {
+    const box = $("cichips"), isDemo = /money-demo/.test(location.hash);
+    let shown = "", demo = null;
+    const hide = () => { box.innerHTML = ""; box.classList.remove("on"); };
+    const post = (route, b) => call("/checkin/" + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b || {}) });
+    function show(o, say) {
+      if (!o) { hide(); return; }
+      if (o.id !== shown) {   // the question itself, once
+        shown = o.id;
+        const d = { id: o.member, name: o.name, color: o.color }, b = add("jarvis", o.name, o.text);
+        if (o.member !== "jarvis") window.jarvisTeam.label(b, d);
+        window.dispatchEvent(new CustomEvent("jarvis:who", { detail: d }));
+        if (say && !isDemo && document.visibilityState === "visible" && S.state === "idle") {
+          const v = speaker(++generation); v.say(o.text, o.member === "jarvis" ? null : o.member); v.end(); v.finished.then(() => setState("idle")); }
+      }
+      box.innerHTML = "";
+      const chip = (label, cls, fn) => { const bt = document.createElement("button"); bt.type = "button"; bt.textContent = label; if (cls) bt.className = cls; bt.onclick = fn; box.appendChild(bt); };
+      for (const c of o.chips || []) chip(c, "", () => { hide();
+        if (isDemo) { demo = null; add("user", "Ben", c); window.jarvisDemoWho(o.member, "Logged."); } else ask(c, true); });
+      chip("Not now", "x", () => { hide(); if (isDemo) demo = null; else post("close", { id: o.id }).catch(() => {}); });
+      box.classList.add("on");
+    }
+    async function refresh(say) {
+      if (isDemo) return show(demo, say);
+      try { if (!(await authHeaders())) return; show((await (await post("open")).json()).open || null, say); } catch { /* offline: next time */ }
+    }
+    if (isDemo) window.jarvisDemoCheckin = (kind) => {
+      const k = { train: ["coach", "Ben, did you train today? It would be number 2 of 3 this week.", ["Yes, I trained", "Not today"]],
+        lunch: ["coach", "Ben, what did you have for lunch? You're at 59 of 222 grams of protein so far.", ["Skipped lunch"]],
+        evening: ["mentor", "Ben, 3 habits aren't marked for today: Junk food, Scrolling, Slept in. Wins or losses?", ["All wins today"]],
+        morning: ["jarvis", "Good morning, sir. What's the one thing that would make today a win?", []] }[kind || "train"];
+      const m = window.jarvisTeam.member(k[0]) || window.jarvisTeam.member("jarvis");
+      demo = { id: "demo-" + Date.now(), kind, member: m.id, name: m.name, color: m.color, text: k[1], chips: k[2] }; show(demo);
+    };
+    if (/[?&]checkin=/.test(location.search)) history.replaceState(history.state, "", location.pathname + location.hash);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+    window.addEventListener("jarvis:reply", () => refresh());
+    setTimeout(refresh, 900);
+    return { refresh };
+  })();
 
   // ------------------------------------------------------------------ Money screen
   // Accounts (linked through Plaid, read-only, plus cash / business funds entered by hand),
@@ -3813,6 +3905,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (M.book === "team") return loadTeam();
       if (M.book === "lib") return loadLibrary();
       if (M.book === "about") return loadAbout();
+      if (M.book === "checkins") return loadCheckins();
       if (M.book === "goalsBiz") return loadBiz();
       M.busy = refresh === "force" ? "Syncing with your bank…" : (refresh ? "Checking for new transactions…" : "Loading…");
       M.error = ""; render();
@@ -3841,7 +3934,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       el.querySelectorAll("nav button").forEach((b, i) => { b.style.display = tabs[i] ? "" : "none"; if (tabs[i]) { b.dataset.tab = tabs[i][0]; b.textContent = tabs[i][1]; } });   // screens with fewer than 4 tabs hide the rest
       M.tab = tab;
       $("mtitle").textContent = BOOK_TITLES[M.book] || "";
-      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || M.book === "team" || M.book === "lib" || M.book === "about" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
+      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || M.book === "team" || M.book === "lib" || M.book === "about" || M.book === "checkins" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
       el.classList.toggle("look", M.book === "look");   // the Colours page lays out its own two halves
       el.classList.toggle("fit", M.book === "fit"); document.body.classList.toggle("fitui", M.book === "fit");   // Workouts' brighter, pinker look
       body.scrollTop = 0; hideTip(); el.classList.add("on");
@@ -5736,6 +5829,7 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
       else if (d.type === "number") input = `<input type="number" inputmode="numeric" class="setnum" data-set="${key}" value="${esc(v)}" min="${d.min ?? ""}" max="${d.max ?? ""}">${d.unit ? `<span class="meta">${esc(d.unit)}</span>` : ""}`;
       else if (d.type === "choice") input = `<select data-set="${key}">${d.options.map(([val, l]) => `<option value="${esc(val)}" ${val === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
       else if (d.type === "text") input = `<input type="text" class="settext" data-set="${key}" value="${esc(v)}">`;
+      else if (d.type === "time") input = `<input type="time" class="settime" data-set="${key}" value="${esc(v)}">`;
       else return "";   // lists (Today's cards) get their own editor in a later phase
       const scope = d.scope === "both" ? `<div class="setscope"><select data-scope="${key}" aria-label="Where this applies"><option value="global" ${own ? "" : "selected"}>Every device</option><option value="device" ${own ? "selected" : ""}>${esc(boot.device.name)} only</option></select></div>` : "";
       return `<div class="sprow setrow"><div class="grow"><b>${esc(d.label)}</b><div class="meta">${esc(d.help || "")}</div>${scope}</div>${input}</div>`;
@@ -6322,6 +6416,61 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
           const list = box.querySelector("#abl").value.split("\n").map((l) => l.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean).map((l) => { const k = l.indexOf(":"); return k < 0 ? { name: l, note: "" } : { name: l.slice(0, k).trim(), note: l.slice(k + 1).trim() }; });
           try { await abSave({ strengths: list }); closeSheet(); renderAbout(); } catch (e) { sheetErr(e.message); }
         };
+      });
+    }
+
+    // -------------------------------------------------------------- Check-ins (Jarvis Mk2, Phase C step 1; Ben, 2026-12-01)
+    // Settings (cog) > Check-ins: when Jarvis and the team check in with him through the day. Today's one thing (the
+    // morning check-in's answer; he can type it here too), a switch and a time for each kind (drawn from core_calc.js
+    // SETTINGS, page "checkins"), and what went out lately. Book "checkins", title CHECK-INS, no tabs.
+    // Cloud: /jarvis/checkin/{data, plan} (tools_checkin.ts). Appended after about.js by app/build.py.
+    const CKN = { data: null, demo: null };
+    function cknDemo(route, p) {   // the demo keeps its own page (nothing leaves it)
+      const t = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); }, day = new Date().toLocaleDateString("en-CA");
+      const D = CKN.demo = CKN.demo || { day, plan: "Get the Thompson estimate sent", open: null, quiet: ["22:00", "06:30"], log: [
+        { id: "d3", at: t(12, 31), day, kind: "lunch", member: "coach", text: "Ben, what did you have for lunch? You're at 59 of 222 grams of protein so far.", status: "answered", answer: "Lunch: turkey sandwich and an apple, about 495 kcal" },
+        { id: "d2", at: t(7, 0), day, kind: "morning", member: "jarvis", text: "Good morning, sir. What's the one thing that would make today a win?", status: "answered", answer: "Get the Thompson estimate sent" },
+        { id: "d1", at: t(21, 0), day: "", kind: "evening", member: "mentor", text: "Ben, 3 habits aren't marked for today: Junk food, Scrolling, Slept in. Wins or losses?", status: "lapsed" }] };
+      if (route === "plan") D.plan = String(p.text || "").trim();
+      return D;
+    }
+    async function ckncall(route, p) {
+      if (DEMO) return cknDemo(route, p || {});
+      const auth = await authHeaders();
+      if (!auth) { showSignin(true); throw new Error("This device isn't paired."); }
+      const r = await fetch(FN + "/checkin/" + route, { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify({ tz: TZ, ...(p || {}) }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Check-ins service error (${r.status})`);
+      return j;
+    }
+    async function loadCheckins() {
+      M.data = { checkins: true }; M.error = ""; render();
+      try { CKN.data = await ckncall("data"); if (!SY.boot) SY.boot = await sycall("boot"); } catch (e) { M.error = e.message; }
+      if (M.book === "checkins") render();
+    }
+    const cknClock = (t) => { const [h, m] = String(t).split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`; };
+    function renderCheckins() {
+      const d = CKN.data;
+      if (!d) { body.innerHTML = M.error ? `<div class="note err">${esc(M.error)}</div>` : `<div class="note">Loading…</div>`; return; }
+      const who = (id) => (window.jarvisTeam.member(id) || {}).name || "Jarvis", kind = (id) => (CORE.CHECKINS.find((c) => c.id === id) || {}).name || id;
+      const state = { sent: "Waiting for your answer", answered: "Answered", skipped: "Skipped", lapsed: "No answer" };
+      const when = (iso) => { const t = new Date(iso), today = t.toDateString() === new Date().toDateString();
+        return (today ? "Today" : t.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })) + " · " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
+      const q = d.quiet || ["22:00", "06:30"];
+      body.innerHTML = `<div class="note" style="margin-top:0">Jarvis and the team check in with you through the day. Answer by talking or typing and it's logged in one step. Nothing is sent between ${cknClock(q[0])} and ${cknClock(q[1])} (your quiet hours, under Alerts &amp; schedule).</div>
+        <div class="card"><div class="label">Today's one thing</div>${d.plan ? `<div class="cknplan">${esc(d.plan)}</div>` : `<div class="empty">Not set yet. The morning check-in asks, or set it here.</div>`}
+          <div class="btns"><button class="btn quiet" id="cknset" type="button">${d.plan ? "Change it" : "Set it"}</button></div></div>
+        ${SY.boot ? settingCards("checkins", SY.boot) : ""}
+        <div class="card"><div class="label">Lately</div>${(d.log || []).length ? d.log.map((x) => `<div class="sprow cknrow"><div class="grow"><b>${esc(kind(x.kind))}</b> <span class="meta">· ${esc(who(x.member))} · ${esc(when(x.at))}</span>
+          <div class="meta ckntext">${esc(x.text)}</div><div class="meta cknst ${esc(x.status)}">${esc(state[x.status] || x.status)}${x.answer ? ": " + esc(x.answer) : ""}</div></div></div>`).join("") : `<div class="empty">Nothing has gone out yet.</div>`}</div>`;
+      if (SY.boot) wireSettings(body, () => SY.boot, (nb) => { SY.boot = nb; }, renderCheckins);
+      $("cknset").onclick = () => openSheet(`<h3>Today's one thing</h3><p class="meta">The one thing that would make today a win. This evening's check-in asks whether it got done.</p>
+        <input id="ckntext" type="text" maxlength="160" value="${esc(d.plan || "")}" placeholder="Get the estimate sent">
+        <div class="err" id="cknerr"></div><div class="btns"><button class="btn quiet" id="ckncancel" type="button">Cancel</button><button class="btn" id="cknsave" type="button">Save</button></div>`, () => {
+        $("ckncancel").onclick = closeSheet;
+        $("cknsave").onclick = async () => {
+          try { const got = await ckncall("plan", { text: $("ckntext").value }); CKN.data.plan = got.plan != null ? got.plan : $("ckntext").value.trim(); closeSheet(); renderCheckins(); }
+          catch (e) { $("cknerr").textContent = e.message; } };
       });
     }
 
@@ -8602,7 +8751,8 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       const hello = h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
       const when = new Date((t.day || "") + "T12:00:00").toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
       return `<div class="tdhead"><div class="tdhi">${hello}, Ben</div><div class="tdwhen">${esc(when)}</div>
-        ${w ? `<div class="tdwx"><b>${w.now}°</b> ${esc(w.sky)} · high ${w.high}° low ${w.low}°${w.rain >= 20 ? ` · ${w.rain}% rain` : ""}<span> · ${esc(w.place)}</span></div>` : ""}</div>`;
+        ${w ? `<div class="tdwx"><b>${w.now}°</b> ${esc(w.sky)} · high ${w.high}° low ${w.low}°${w.rain >= 20 ? ` · ${w.rain}% rain` : ""}<span> · ${esc(w.place)}</span></div>` : ""}
+        ${t.plan && t.plan.text ? `<div class="tdplan"><span>Today's one thing</span>${esc(t.plan.text)}</div>` : ""}</div>`;
     },
     business(t) {   // today's visits, then what needs him
       const b = t.business, tile = tdTile; let x = "";
@@ -8748,6 +8898,7 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       if (TD.demo) return Promise.resolve(TD.demo);   // the demo keeps its state, like the server would
       return Promise.resolve(TD.demo = { day, at: new Date().toISOString(),
         weather: { place: "Eagle Mountain, Utah", now: 38, sky: "partly cloudy", high: 54, low: 36, rain: 23 },
+        plan: { text: "Get the Thompson estimate sent" },
         calendar: [{ title: "Estimate: Lambert home", time: "10:30 AM", where: "Lehi" }, { title: "BNI lunch", time: "12:00 PM", where: "" }],
         reminders: [{ kind: "reminder", label: "Order squeegee rubber", time: "4:00 PM", due: at(16, 0) }],
         todos: { open: 4, items: [{ title: "Renew business license", due: day, today: true }, { title: "Call the truck wrap shop", due: "2026-11-20", overdue: true }, { title: "Buy ladder mitts" }] },
@@ -8869,7 +9020,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 206ba39+changes \u00b7 built 2026-12-01 11:55";
+    const APP_VERSION = "phone a8c0390+changes \u00b7 built 2026-12-01 12:33";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
@@ -11193,6 +11344,7 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
         else if (M.book === "team") renderTeam();
         else if (M.book === "lib") renderLibrary();
         else if (M.book === "about") renderAbout();
+        else if (M.book === "checkins") renderCheckins();
         else if (M.book === "costs") renderCosts();
         else if (M.book === "crm") renderCrm();
         else ({ dash: renderDash, spend: renderSpending, recur: renderRecurring, tx: renderTx }[M.tab] || renderDash)();
