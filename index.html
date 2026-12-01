@@ -217,6 +217,8 @@
   #drawer .ditem.cur { background: linear-gradient(90deg, rgba(var(--th-a),0.32), rgba(var(--th-a),0.08)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 0 16px rgba(var(--th-a),0.2), inset 3px 0 0 var(--th-a-hex); }
   #drawer .dsub .ditem { padding-left: 30px; }
   #drawer .ditem em { transition: transform 0.15s, color 0.15s; } #drawer .ditem:hover em { color: var(--th-soft); }
+  /* Jarvis Mk2: a feature switched off on this device hides its rows (menu.js coreApply) */
+  #drawer .ditem[hidden], #drawer .dsub[hidden], #drawer .dsect[hidden] { display: none; }
   /* ---------------------------------------------------------------- Money screen */
   #money { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; background: var(--bg0);
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -1738,6 +1740,18 @@
   #msheet .tsday { padding: 12px; margin: 8px 0; } #msheet .tsday .btns { margin-top: 8px; flex-wrap: wrap; }
   #money .tdbar.hb.good i { background: linear-gradient(90deg, #34d399, #6ee7b7); }
   #money .hbrow.good .hbico { box-shadow: 0 0 0 1px rgba(52,211,153,0.4); }
+
+  /* ---- Devices (Jarvis Mk2, Phase 0; app/system.js) + the generic settings rows any settings page can reuse */
+  #money .sydot { width: 9px; height: 9px; border-radius: 50%; background: rgba(var(--th-a), 0.18); border: 1px solid var(--line); flex: none; }
+  #money .sydot.on { background: #3ddc97; border-color: transparent; box-shadow: 0 0 8px rgba(61, 220, 151, 0.7); }
+  #money .sybtn { padding: 6px 12px; font-size: 14px; flex: none; }
+  #money .syev { font-weight: 500; font-size: 15px; }
+  #money .setrow { align-items: flex-start; }
+  #money .setrow > input, #money .setrow > select, #money .setrow > label, #money .setrow > span.meta { flex: none; margin-top: 2px; }
+  #money .setrow .setnum { width: 74px; text-align: right; background: rgba(var(--th-input), 0.6); border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 6px; }
+  #money .setrow .settext { width: 150px; background: rgba(var(--th-input), 0.6); border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 6px; }
+  #money .setrow .setscope { margin-top: 6px; }
+  #money .setrow .setscope select { font-size: 13px; padding: 3px 6px; color: var(--muted); }
   /* ================================================================ the talk screen, premium (Ben, 2026-11-21)
      Shared by the phone app (index.template.html) and the laptop window (jarvis/ui/static/index.html): build.py puts it in
      the shared CSS. The shared CSS sits in the middle of each page's own styles, so these rules start with "body" to win.
@@ -1923,46 +1937,12 @@
   <div class="dhead"><span>J.A.R.V.I.S.</span><button id="cog" class="cog" aria-label="Settings" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
   <div id="dmain">
   <div class="dsect">Screens</div>
-  <a href="#" id="navJarvis" class="ditem"><span>Jarvis<small>Talk to Jarvis</small></span><em>›</em></a>
-  <a href="#" id="navToday" class="ditem"><span>Today<small>Your whole day on one screen</small></span><em>›</em></a>
-  <a href="#" id="navMoney" class="ditem" aria-expanded="false"><span>Money<small>Business, personal, customers, truck</small></span><em class="dchev">▸</em></a>
-  <div id="moneySub" class="dsub">
-    <a href="#" id="moneyBiz" class="ditem"><span>Business<small>Accounts, spending, invoices</small></span><em>›</em></a>
-    <a href="#" id="moneyPers" class="ditem"><span>Personal<small>Your own accounts, spending</small></span><em>›</em></a>
-    <a href="crm/" id="navCrmApp" class="ditem"><span>VITRA CRM<small>Dashboard, calendar, prospects, estimates, invoices</small></span><em>›</em></a>
-    <a href="#" id="navChk" class="ditem"><span>Truck checklist<small>Load the truck by voice: "got the squeegees"</small></span><em>›</em></a>
-    <a href="#" id="navCrm" class="ditem"><span>Customers (old backup)<small>The Customer Factor reports</small></span><em>›</em></a>
-  </div>
-  <a href="#" id="navHealth" class="ditem" aria-expanded="false"><span>Health<small>Workouts, nutrition, cookbook, bad habits</small></span><em class="dchev">▸</em></a>
-  <div id="healthSub" class="dsub">
-    <a href="#" id="navFit" class="ditem"><span>Workouts<small>Routines, live logging, history</small></span><em>›</em></a>
-    <a href="#" id="navFood" class="ditem"><span>Nutrition<small>Calories, protein, carbs and fat</small></span><em>›</em></a>
-    <a href="#" id="navCook" class="ditem"><span>Cookbook<small>Recipes from Claude, cook mode with timers</small></span><em>›</em></a>
-    <a href="#" id="navDope" class="ditem"><span>Dopamine hole<small>Bad habits, slips and clean streaks</small></span><em>›</em></a>
-  </div>
-  <a href="#" id="navGoals" class="ditem" aria-expanded="false"><span>Goals<small>Business and personal goals</small></span><em class="dchev">▸</em></a>
-  <div id="goalsSub" class="dsub">
-    <a href="#" id="goalsBiz" class="ditem"><span>Business goals</span><em>›</em></a>
-    <a href="#" id="goalsPers" class="ditem"><span>Personal goals</span><em>›</em></a>
-  </div>
-  <a href="#" id="navPlay" class="ditem"><span>Play<small>Games, quests and card packs</small></span><em>›</em></a>
-  <a href="#" id="navCalls" class="ditem"><span>Calls<small>Calls Jarvis made for you, with transcripts</small></span><em>›</em></a>
-  <a href="#" id="navFeedback" class="ditem"><span>Feedback &amp; bugs<small>Report a problem or an idea for later</small></span><em>›</em></a>
+  <!-- the rows come from the module registry (core_calc.js MODULES; menu.js fills them in) -->
   </div>
   <!-- Settings (the cog next to the name, Ben 2026-11-19): Jarvis costs, then this device's own rows -->
   <div id="dset">
   <a href="#" id="dback" class="ditem dback"><span>‹ Menu</span><em></em></a>
-  <div class="dsect">Jarvis</div>
-  <a href="#" id="navLook" class="ditem"><span>Colours<small>Pick the app's colour theme</small></span><em>›</em></a>
-  <a href="#" id="navBehave" class="ditem" aria-expanded="false"><span>How Jarvis behaves<small>Personality, voice, memory, rules, alerts</small></span><em class="dchev">▸</em></a>
-  <div id="behaveSub" class="dsub">
-    <a href="#" id="navPersona" class="ditem"><span>Personality<small>Humor, formality, detail and more</small></span><em>›</em></a>
-    <a href="#" id="navVoice" class="ditem"><span>Voice &amp; listening<small>Speed, spoken replies, wake word, weather town</small></span><em>›</em></a>
-    <a href="#" id="navMemory" class="ditem"><span>Memory<small>What Jarvis remembers about you</small></span><em>›</em></a>
-    <a href="#" id="navRules" class="ditem"><span>Ask-first rules<small>What Jarvis does without asking</small></span><em>›</em></a>
-    <a href="#" id="navAlerts" class="ditem"><span>Alerts &amp; schedule<small>Briefing, recap, heads-up alerts, quiet hours</small></span><em>›</em></a>
-  </div>
-  <a href="#" id="navCosts" class="ditem"><span>Jarvis costs<small>What Jarvis costs to run this month</small></span><em>›</em></a>
+  <div class="dsect" id="dsetHead">Jarvis</div>
   <div class="dsect">This phone</div>
   <a href="#" id="auto" class="ditem"><span>Listen on open<small>Start listening when the app opens</small></span><em id="autoState">On</em></a>
   <a href="#" id="bell" class="ditem"><span>Alerts<small>Timers and reminders on this phone</small></span><em id="bellState">Off</em></a>
@@ -2166,7 +2146,7 @@
     abortCtl = new AbortController();
     try {
       const r = await call("", { method: "POST", headers: { "content-type": "application/json" }, signal: abortCtl.signal,
-        body: JSON.stringify({ text, tz: TZ, device: "phone", page: (window.jarvisPage && window.jarvisPage()) || "Talk", version: window.JARVIS_VERSION || "" }) });   // page + version: for "log a bug" (Feedback & Bugs)
+        body: JSON.stringify({ text, tz: TZ, device: (window.jarvisCore && window.jarvisCore.device().id) || "phone", page: (window.jarvisPage && window.jarvisPage()) || "Talk", version: window.JARVIS_VERSION || "" }) });   // page + version: for "log a bug" (Feedback & Bugs)
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
       let sse = "";
       while (true) {
@@ -2409,6 +2389,326 @@
   // ------------------------------------------------------------------ menu drawer
   // One menu (top left) instead of a row of header buttons, so new screens have somewhere to go.
   const menuBtn = $("menuBtn"), drawer = $("drawer");
+  // ------------------------------------------------------------------ the registries (Jarvis Mk2, Phase 0)
+  // CORE = supabase/functions/jarvis/core_calc.js (shared with cloud Jarvis; inlined by app/build.py): every feature's
+  // manifest, the layered settings and the devices. The menu's rows are built from it, so a new screen is one manifest
+  // entry, and a feature that is switched off for this device simply isn't shown.
+  const CORE = (() => {
+// Jarvis Mk2, Phase 0 (2026-11-30): the registries. Shared like money_calc.js: cloud Jarvis imports it, app/build.py
+// inlines it into the phone app and the laptop window (menu.js /*CORE_CALC*/), and the laptop reads what it needs
+// through the cloud (route /jarvis/core/boot), so every device works from this one file.
+//
+//   MODULES      one manifest per feature: its menu items and screens, the parts of Today it fills, Jarvis's tools
+//                it owns, and which kinds of device it works on. The menu, Today and the tool lists are built from it.
+//   SETTINGS     every layered setting with its default. A value is looked up: default -> Ben's global choice
+//                (kv "settings") -> this device's own (devices.settings). Module options live under "modules.<id>.".
+//   devices      names, kinds, what each can do, and when a device counts as "on".
+//
+// TO ADD A FEATURE: add a manifest here (menu item + book, tools, today parts). TO ADD A SETTING: add it to SETTINGS
+// (or to a module's `options`). Nothing else needs to know.
+
+const KINDS = { phone: "Phone", pc: "Computer" };
+
+// What a device can do. A device's own list is in its `devices` row (a PC reports its own at start).
+const CAPS = {
+  voice: "Talks and listens", screen: "Shows screens", push: "Gets notifications", calls: "Makes phone calls", sms: "Sends texts itself",
+  texts: "Reads and sends texts (Messages pairing)", apps: "Opens apps", browser: "Drives Chrome", files: "Reads local files",
+  music: "Plays music", camera: "Camera", location: "Knows where it is",
+};
+
+// The devices Ben named on 2026-11-30 (supabase/mk2_core.sql seeds the same rows). A new device registers itself.
+const DEFAULT_DEVICES = [
+  { id: "phone", name: "Phone", kind: "phone", caps: ["voice", "screen", "push", "calls", "sms", "camera", "location"], position: 1 },
+  { id: "laptop", name: "Laptop", kind: "pc", caps: ["voice", "screen", "apps", "browser", "files", "texts", "music"], position: 2 },
+  { id: "desktop", name: "Desktop", kind: "pc", caps: ["voice", "screen", "apps", "browser", "files"], position: 3 },
+];
+
+// ------------------------------------------------------------------ the menu's drop-down groups
+const MENU_GROUPS = {
+  Money: { area: "main", at: 30, label: "Money", sub: "Business, personal, customers, truck" },
+  Health: { area: "main", at: 40, label: "Health", sub: "Workouts, nutrition, cookbook, bad habits" },
+  Goals: { area: "main", at: 50, label: "Goals", sub: "Business and personal goals" },
+  Behave: { area: "set", at: 20, label: "How Jarvis behaves", sub: "Personality, voice, memory, rules, alerts" },
+};
+
+// ------------------------------------------------------------------ modules (features)
+// menu item: { id (the element's id), label, sub, at (order), group?, area ("main" | "set"), book (the screen it
+//   opens), title (the screen's heading, used to highlight the item), match (a RegExp source for other headings),
+//   href (a link instead of a screen) }
+// tools: Jarvis's tool names this module owns, on either brain. today: the parts of the Today screen it fills.
+// kinds: where it can run. locked: can't be switched off. options: its own settings (as in SETTINGS, without the prefix).
+const MODULES = [
+  { id: "jarvis", name: "Jarvis", locked: true, kinds: ["phone", "pc"],
+    menu: [{ id: "navJarvis", label: "Jarvis", sub: "Talk to Jarvis", at: 10, area: "main", home: true }],
+    tools: ["memory_save", "memory_update", "memory_forget", "web_search", "set_timer", "set_reminder", "list_timers", "cancel_timer", "app_data", "app_update"],
+    today: ["reminders"] },
+  { id: "today", name: "Today", kinds: ["phone", "pc"],
+    menu: [{ id: "navToday", label: "Today", sub: "Your whole day on one screen", at: 20, area: "main", book: "today", title: "TODAY" }],
+    tools: [], today: ["weather"] },
+  { id: "money", name: "Money", kinds: ["phone", "pc"],
+    menu: [{ id: "moneyBiz", label: "Business", sub: "Accounts, spending, invoices", at: 10, group: "Money", area: "main", book: "business", title: "BUSINESS" },
+      { id: "moneyPers", label: "Personal", sub: "Your own accounts, spending", at: 20, group: "Money", area: "main", book: "personal", title: "PERSONAL" }],
+    tools: ["money"], today: [] },
+  { id: "crm", name: "VITRA CRM", kinds: ["phone", "pc"],
+    menu: [{ id: "navCrmApp", label: "VITRA CRM", sub: "Dashboard, calendar, prospects, estimates, invoices", at: 30, group: "Money", area: "main", href: "crm/" }],
+    tools: ["crm", "crm_change"], today: ["business", "books"] },
+  { id: "checklist", name: "Truck checklist", kinds: ["phone", "pc"],
+    menu: [{ id: "navChk", label: "Truck checklist", sub: "Load the truck by voice: \"got the squeegees\"", at: 40, group: "Money", area: "main", book: "chk", title: "CHECKLISTS" }],
+    tools: ["checklist"], today: ["checklist"] },
+  { id: "customers_old", name: "Customers (old backup)", kinds: ["phone", "pc"],
+    menu: [{ id: "navCrm", label: "Customers (old backup)", sub: "The Customer Factor reports", at: 50, group: "Money", area: "main", book: "crm", title: "CUSTOMERS" }],
+    tools: [], today: [] },
+  { id: "fit", name: "Workouts", kinds: ["phone", "pc"],
+    menu: [{ id: "navFit", label: "Workouts", sub: "Routines, live logging, history", at: 10, group: "Health", area: "main", book: "fit", title: "WORKOUTS" }],
+    tools: ["workout"], today: ["fit"] },
+  { id: "food", name: "Nutrition", kinds: ["phone", "pc"],
+    menu: [{ id: "navFood", label: "Nutrition", sub: "Calories, protein, carbs and fat", at: 20, group: "Health", area: "main", book: "food", title: "NUTRITION" }],
+    tools: ["food"], today: ["food"] },
+  { id: "cookbook", name: "Cookbook", kinds: ["phone", "pc"],
+    menu: [{ id: "navCook", label: "Cookbook", sub: "Recipes from Claude, cook mode with timers", at: 30, group: "Health", area: "main", book: "cook", title: "COOKBOOK" }],
+    tools: ["cookbook"], today: [] },
+  { id: "habits", name: "Dopamine hole", kinds: ["phone", "pc"],
+    menu: [{ id: "navDope", label: "Dopamine hole", sub: "Bad habits, slips and clean streaks", at: 40, group: "Health", area: "main", book: "dope", title: "DOPAMINE HOLE" }],
+    tools: ["dopamine"], today: ["habits"] },
+  { id: "goals", name: "Goals", kinds: ["phone", "pc"],
+    menu: [{ id: "goalsBiz", label: "Business goals", at: 10, group: "Goals", area: "main", book: "goalsBiz", title: "BUSINESS GOALS" },
+      { id: "goalsPers", label: "Personal goals", at: 20, group: "Goals", area: "main", book: "goalsPers", title: "PERSONAL GOALS", match: " BINGO$" }],
+    tools: [], today: [] },
+  { id: "play", name: "Play", kinds: ["phone", "pc"],
+    menu: [{ id: "navPlay", label: "Play", sub: "Games, quests and card packs", at: 60, area: "main", book: "play", title: "PLAY" }],
+    tools: [], today: [] },
+  { id: "calls", name: "Calls", kinds: ["phone", "pc"],
+    menu: [{ id: "navCalls", label: "Calls", sub: "Calls Jarvis made for you, with transcripts", at: 70, area: "main", book: "calls", title: "CALLS" }],
+    tools: ["ai_call", "phone_call"], today: [] },
+  { id: "feedback", name: "Feedback & bugs", kinds: ["phone", "pc"],
+    menu: [{ id: "navFeedback", label: "Feedback & bugs", sub: "Report a problem or an idea for later", at: 80, area: "main", book: "fb", title: "FEEDBACK" }],
+    tools: ["feedback"], today: ["feedback"] },
+  // no screen of their own: Jarvis's connections and helpers
+  { id: "calendar", name: "Calendar", kinds: ["phone", "pc"], menu: [],
+    tools: ["calendar_events", "calendar_add_event", "calendar_move_event", "calendar_delete_event"], today: ["calendar"] },
+  { id: "mail", name: "Email", kinds: ["phone", "pc"], menu: [],
+    tools: ["gmail_search", "gmail_read", "gmail_draft", "gmail_send", "gmail_archive", "gmail_mark_read", "gmail_trash", "gmail_bulk"], today: [] },
+  { id: "drive", name: "Google Drive", kinds: ["phone", "pc"], menu: [],
+    tools: ["drive_search", "drive_recent", "drive_read", "drive_create_doc", "drive_rename", "drive_move", "drive_trash"], today: [] },
+  { id: "contacts", name: "Contacts", kinds: ["phone", "pc"], menu: [], tools: ["contacts_find"], today: [] },
+  { id: "tasks", name: "To-do list", kinds: ["phone", "pc"], menu: [], tools: ["tasks_list", "tasks_add", "tasks_complete"], today: ["todos"] },
+  { id: "music", name: "Music", kinds: ["phone", "pc"], menu: [], tools: ["spotify_play", "spotify_control", "spotify"], today: [] },
+  { id: "texts", name: "Text messages", kinds: ["phone", "pc"], menu: [], tools: ["text_send", "texts_recent", "texts_read", "texts_send"], today: [] },
+  { id: "briefing", name: "Briefings & alerts", kinds: ["phone", "pc"], menu: [], tools: ["morning_briefing", "evening_recap", "heads_up"], today: [] },
+  { id: "pc", name: "PC control", kinds: ["phone", "pc"], menu: [],
+    tools: ["laptop_do", "open_app", "open_website", "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_back"], today: [] },
+  { id: "costs", name: "Jarvis costs", kinds: ["phone", "pc"],
+    menu: [{ id: "navCosts", label: "Jarvis costs", sub: "What Jarvis costs to run this month", at: 30, area: "set", book: "costs", title: "JARVIS COSTS" }],
+    tools: ["jarvis_costs"], today: [] },
+  { id: "settings", name: "Settings", locked: true, kinds: ["phone", "pc"],
+    menu: [{ id: "navLook", label: "Colours", sub: "Pick the app's colour theme", at: 10, area: "set", book: "look", title: "COLOURS" },
+      { id: "navPersona", label: "Personality", sub: "Humor, formality, detail and more", at: 10, group: "Behave", area: "set", book: "persona", title: "PERSONALITY" },
+      { id: "navVoice", label: "Voice & listening", sub: "Speed, spoken replies, wake word, weather town", at: 20, group: "Behave", area: "set", book: "voice", title: "VOICE" },
+      { id: "navMemory", label: "Memory", sub: "What Jarvis remembers about you", at: 30, group: "Behave", area: "set", book: "memory", title: "MEMORY" },
+      { id: "navRules", label: "Ask-first rules", sub: "What Jarvis does without asking", at: 40, group: "Behave", area: "set", book: "rules", title: "ASK FIRST" },
+      { id: "navAlerts", label: "Alerts & schedule", sub: "Briefing, recap, heads-up alerts, quiet hours", at: 50, group: "Behave", area: "set", book: "alerts", title: "ALERTS" },
+      { id: "navSystem", label: "Devices", sub: "Your phone, laptop and desktop", at: 40, area: "set", book: "system", title: "DEVICES" }],
+    tools: [], today: [] },
+];
+
+// The Today screen's cards, top to bottom, and the parts each one shows. Which cards appear and in what order is
+// the setting "today.cards" (Phase 3 lets Ben arrange them); a part only shows when its module is on.
+const TODAY_CARDS = [
+  { id: "head", name: "Greeting and weather", parts: ["weather"] },
+  { id: "business", name: "Business", parts: ["business", "books"] },
+  { id: "day", name: "Your day", parts: ["calendar", "reminders", "todos"] },
+  { id: "health", name: "Health", parts: ["fit", "food"] },
+  { id: "habits", name: "Habits", parts: ["habits"] },
+  { id: "also", name: "Also", parts: ["checklist", "feedback"] },
+];
+
+// ------------------------------------------------------------------ settings in layers
+// scope: "global" (one value for everything) | "device" (each device has its own) | "both" (a global choice a
+// device may override). type: bool | number | choice | text | list. `page` = the settings page that shows it.
+const SETTINGS = {
+  "devices.pc_online_seconds": { type: "number", def: 35, min: 20, max: 600, scope: "global", page: "system", group: "On and off",
+    label: "A computer counts as on", help: "If it checked in within this many seconds. A computer that is off or asleep gets no spoken alerts or requests.", unit: "sec" },
+  "devices.away_minutes": { type: "number", def: 10, min: 1, max: 240, scope: "global", page: "system", group: "On and off",
+    label: "A device has \"woken up\"", help: "Minutes away before coming back counts as waking up (used by automations later).", unit: "min" },
+  "delivery.pc_speak": { type: "choice", def: "when_on", options: [["when_on", "When it's on"], ["off", "Never"]], scope: "both", page: "system", group: "Alerts",
+    label: "Computers speak alerts", help: "Your phone always gets the notification. A computer says it out loud only if it's on." },
+  "events.keep_days": { type: "number", def: 30, min: 3, max: 365, scope: "global", page: "system", group: "History",
+    label: "Keep the event log for", help: "Days of \"what happened\" history kept for automations.", unit: "days" },
+  "today.cards": { type: "list", def: TODAY_CARDS.map((c) => c.id), of: TODAY_CARDS.map((c) => c.id), scope: "both", page: null, group: "Today",
+    label: "Today's cards", help: "Which cards the Today screen shows, top to bottom." },
+};
+
+/** Every setting there is: the ones above, an on/off switch per module, and each module's own options. */
+function settingDefs() {
+  const out = { ...SETTINGS };
+  for (const m of MODULES) {
+    if (!m.locked) out[`modules.${m.id}.on`] = { type: "bool", def: true, scope: "both", page: null, group: "Features", label: m.name, help: `Show ${m.name} and let Jarvis use it.` };
+    for (const [k, d] of Object.entries(m.options || {})) out[`modules.${m.id}.${k}`] = { scope: "both", page: null, group: m.name, ...d };
+  }
+  return out;
+}
+
+/** A value made safe for its setting, or an Error saying what's wrong. */
+function cleanSetting(key, value) {
+  const d = settingDefs()[key];
+  if (!d) throw new Error(`There's no setting called ${key}.`);
+  if (d.type === "bool") return value === true || value === "true" || value === 1 || value === "on";
+  if (d.type === "number") {
+    const n = Number(value);
+    if (!Number.isFinite(n)) throw new Error(`${d.label} needs a number.`);
+    return Math.min(d.max ?? n, Math.max(d.min ?? n, n));
+  }
+  if (d.type === "choice") {
+    if (!d.options.some(([v]) => v === value)) throw new Error(`${d.label} must be one of: ${d.options.map(([, l]) => l).join(", ")}.`);
+    return value;
+  }
+  if (d.type === "list") {
+    if (!Array.isArray(value)) throw new Error(`${d.label} needs a list.`);
+    const seen = new Set();
+    return value.map(String).filter((v) => (!d.of || d.of.includes(v)) && !seen.has(v) && seen.add(v));
+  }
+  return String(value ?? "").slice(0, d.max ?? 200);
+}
+
+/** The settings as one device sees them: defaults, then Ben's global choices, then that device's own.
+ *  Returns { values, from } where from[key] = "default" | "global" | "device". Unknown or broken values are skipped. */
+function resolveSettings(global, deviceOwn) {
+  const defs = settingDefs(), values = {}, from = {};
+  for (const [k, d] of Object.entries(defs)) { values[k] = Array.isArray(d.def) ? [...d.def] : d.def; from[k] = "default"; }
+  const layer = (src, name, ok) => {
+    for (const [k, v] of Object.entries(src || {})) {
+      if (!defs[k] || !ok(defs[k])) continue;
+      try { values[k] = cleanSetting(k, v); from[k] = name; } catch { /* a bad stored value: keep the layer below */ }
+    }
+  };
+  layer(global, "global", (d) => d.scope !== "device");
+  layer(deviceOwn, "device", (d) => d.scope !== "global");
+  return { values, from };
+}
+
+// ------------------------------------------------------------------ devices
+const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "device";
+
+/** Is this device on? Phones are always reachable (notifications); a PC is on while it keeps checking in. */
+function deviceOnline(d, values, now = Date.now()) {
+  if (!d) return false;
+  if (d.kind === "phone") return true;
+  const secs = (values && values["devices.pc_online_seconds"]) || SETTINGS["devices.pc_online_seconds"].def;
+  return !!d.last_seen && (now - new Date(d.last_seen).getTime()) / 1000 < secs;
+}
+const hasCap = (d, cap) => !!d && Array.isArray(d.caps) && d.caps.includes(cap);
+
+/** "the laptop", "the laptop and the desktop": for sentences Jarvis says. */
+function namesText(devices) {
+  const n = devices.map((d) => "the " + String(d.name || d.id).toLowerCase());
+  return n.length <= 1 ? (n[0] || "") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+}
+
+// ------------------------------------------------------------------ what's on for a device
+function moduleOn(m, device, values) {
+  if (m.locked) return true;
+  if (device && device.kind && !m.kinds.includes(device.kind)) return false;
+  return !values || values[`modules.${m.id}.on`] !== false;
+}
+const modulesOn = (device, values) => MODULES.filter((m) => moduleOn(m, device, values)).map((m) => m.id);
+
+const TOOL_OWNER = (() => { const o = {}; for (const m of MODULES) for (const t of m.tools) o[t] = m.id; return o; })();
+const toolOwner = (name) => TOOL_OWNER[name] || null;
+/** Tool names Jarvis must NOT be offered on this device (their module is off or doesn't run there). */
+function toolsOff(device, values) {
+  const off = [];
+  for (const m of MODULES) if (!moduleOn(m, device, values)) off.push(...m.tools);
+  return off;
+}
+/** Tools no module claims (a new tool someone forgot to add to a manifest). They stay offered; this is for checks. */
+const unclaimedTools = (names) => names.filter((n) => !TOOL_OWNER[n]);
+
+const PART_OWNER = (() => { const o = {}; for (const m of MODULES) for (const p of m.today) o[p] = m.id; return o; })();
+const partOwner = (part) => PART_OWNER[part] || null;
+/** Today for this device: the cards to draw, in order, and the parts the cloud should gather. */
+function todayPlan(device, values) {
+  const on = new Set(modulesOn(device, values)), byId = Object.fromEntries(TODAY_CARDS.map((c) => [c.id, c]));
+  const want = (values && Array.isArray(values["today.cards"]) ? values["today.cards"] : SETTINGS["today.cards"].def).filter((id) => byId[id]);
+  const cards = [], parts = [];
+  for (const id of want) {
+    const mine = byId[id].parts.filter((p) => on.has(PART_OWNER[p]));
+    if (!mine.length) continue;
+    cards.push(id); parts.push(...mine);
+  }
+  return { cards, parts };
+}
+
+// ------------------------------------------------------------------ the menu
+/** Every menu item with its module, for wiring (book), highlighting (title / match) and hiding. */
+function menuItems() {
+  const out = [];
+  for (const m of MODULES) for (const it of m.menu) out.push({ ...it, module: m.id });
+  return out;
+}
+const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const itemHtml = (it, pad) => `${pad}<a href="${it.href || "#"}" id="${it.id}" class="ditem"><span>${escHtml(it.label)}${it.sub ? `<small>${escHtml(it.sub)}</small>` : ""}</span><em>›</em></a>\n`;
+/** The drawer's rows for one area ("main" = Screens, "set" = the cog's Settings page), built from the manifests.
+ *  The same markup the menu had when it was written by hand (ids included), so everything wired to it still works. */
+function menuHtml(area) {
+  const items = menuItems().filter((it) => it.area === area);
+  const rows = items.filter((it) => !it.group).map((it) => ({ at: it.at, html: itemHtml(it, "  ") }));
+  for (const [name, g] of Object.entries(MENU_GROUPS)) {
+    if (g.area !== area) continue;
+    const kids = items.filter((it) => it.group === name).sort((a, b) => a.at - b.at);
+    if (!kids.length) continue;
+    rows.push({ at: g.at, html: `  <a href="#" id="nav${name}" class="ditem" aria-expanded="false"><span>${escHtml(g.label)}<small>${escHtml(g.sub)}</small></span><em class="dchev">▸</em></a>\n` +
+      `  <div id="${name.toLowerCase()}Sub" class="dsub">\n${kids.map((k) => itemHtml(k, "    ")).join("")}  </div>\n` });
+  }
+  return rows.sort((a, b) => a.at - b.at).map((r) => r.html).join("");
+}
+/** Which item is current for a screen heading ("" = the talk screen), which groups to open, and whether the cog's
+ *  page should show. hidden = module ids that are off (their items are hidden; a group with nothing left hides too). */
+function menuState(title, hiddenModules) {
+  const hide = new Set(hiddenModules || []), cur = {}, open = {}, gone = {}, groupLeft = {};
+  let settings = false;
+  for (const it of menuItems()) {
+    const on = it.home ? !title : !!title && ((it.title && it.title === title) || (it.match && new RegExp(it.match).test(title)));
+    cur[it.id] = !!on;
+    gone[it.id] = hide.has(it.module);
+    if (it.group) { open[it.group] = open[it.group] || (!!on && !!it.book); if (!gone[it.id]) groupLeft[it.group] = true; }
+    if (on && it.area === "set") settings = true;
+  }
+  for (const name of Object.keys(MENU_GROUPS)) { open[name] = !!open[name]; gone["nav" + name] = !groupLeft[name]; }
+  return { cur, open, gone, settings };
+}
+
+return { KINDS, CAPS, DEFAULT_DEVICES, MENU_GROUPS, MODULES, TODAY_CARDS, SETTINGS, settingDefs, cleanSetting, resolveSettings, slug, deviceOnline, hasCap, namesText, moduleOn, modulesOn, toolOwner, toolsOff, unclaimedTools, partOwner, todayPlan, menuItems, menuHtml, menuState };
+
+  })();
+  $("dmain").insertAdjacentHTML("beforeend", CORE.menuHtml("main"));
+  $("dsetHead").insertAdjacentHTML("afterend", CORE.menuHtml("set"));
+  // What this device is and what's on for it. Starts from the defaults (and what the cloud said last time), then the
+  // cloud's answer arrives (route core/boot): who am I, every device, my settings, which modules are on here.
+  const CORE_DEMO = /money-demo/.test(location.hash), CORE_KEY = "jarvis.core";
+  const core = { device: PUBLISHABLE_KEY === "local" ? { id: "laptop", name: "Laptop", kind: "pc" } : { id: "phone", name: "Phone", kind: "phone" },
+    devices: [], settings: CORE.resolveSettings({}, {}).values, from: {}, modules: CORE.MODULES.map((m) => m.id), today: null, ready: false };
+  const coreHidden = () => CORE.MODULES.filter((m) => !core.modules.includes(m.id)).map((m) => m.id);
+  function coreApply(b) {
+    if (!b || !b.device || !b.settings) return;
+    Object.assign(core, { device: b.device, devices: b.devices || [], settings: b.settings, from: b.from || {}, modules: b.modules || core.modules, today: b.today || null, ready: true });
+    const st = CORE.menuState("", coreHidden());   // hide what's switched off here
+    for (const id in st.gone) { const e = $(id); if (e) { e.hidden = st.gone[id]; if (id.startsWith("nav") && CORE.MENU_GROUPS[id.slice(3)] && st.gone[id]) subOpen(id.slice(3), false); } }
+    window.dispatchEvent(new CustomEvent("jarvis:core"));
+  }
+  async function coreCall(route, payload) {
+    const auth = await authHeaders();
+    if (!auth) throw new Error("This device isn't paired.");
+    const r = await fetch(FN + "/core/" + route, { method: "POST", headers: { ...auth, apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify(payload || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Settings error (${r.status})`);
+    return j;
+  }
+  async function coreBoot() {
+    if (CORE_DEMO) return;
+    try { const b = await coreCall("boot"); try { localStorage.setItem(CORE_KEY, JSON.stringify(b)); } catch {} coreApply(b); } catch { /* offline or not paired: what we had */ }
+  }
+  // for the page and other scripts: this device's id, a setting, whether a module is on
+  window.jarvisCore = { device: () => core.device, get: (k) => core.settings[k], on: (id) => core.modules.includes(id), refresh: coreBoot };
   // Colour theme (Settings > Colours, app/themes.css): chosen per device, applied before anything is drawn.
   // Spectrum (Ben, 2026-11-20: "black and white with a colour-changing rainbow that slowly fades, like a
   // Logitech mouse"): its accent colours go round the colour wheel once every SPECTRUM_S seconds.
@@ -2480,12 +2780,10 @@
     menuBtn.setAttribute("aria-expanded", open); drawer.setAttribute("aria-hidden", !open);
     if (open && !was) {   // show which screen you're on
       const m = $("money").classList.contains("on") && $("mtitle").textContent;
-      for (const [id, on] of [["navJarvis", !m], ["moneyBiz", m === "BUSINESS"], ["moneyPers", m === "PERSONAL"], ["navCrm", m === "CUSTOMERS"], ["navCosts", m === "JARVIS COSTS"], ["navPersona", m === "PERSONALITY"], ["navLook", m === "COLOURS"], ["navAlerts", m === "ALERTS"], ["navRules", m === "ASK FIRST"], ["navMemory", m === "MEMORY"], ["navVoice", m === "VOICE"], ["navCalls", m === "CALLS"], ["navFit", m === "WORKOUTS"], ["navFood", m === "NUTRITION"], ["navCook", m === "COOKBOOK"], ["navChk", m === "CHECKLISTS"], ["navDope", m === "DOPAMINE HOLE"], ["navToday", m === "TODAY"], ["navPlay", m === "PLAY"], ["navFeedback", m === "FEEDBACK"], ["goalsBiz", m === "BUSINESS GOALS"], ["goalsPers", m === "PERSONAL GOALS" || / BINGO$/.test(m)]]) $(id).classList.toggle("cur", on);
-      showSettings(["JARVIS COSTS", "PERSONALITY", "COLOURS", "ALERTS", "ASK FIRST", "MEMORY", "VOICE"].includes(m));   // the cog's page holds Jarvis costs, so open there from it
-      subOpen("Money", m === "BUSINESS" || m === "PERSONAL" || m === "CUSTOMERS" || m === "CHECKLISTS");   // on one of their screens, show the group open
-      subOpen("Health", m === "WORKOUTS" || m === "NUTRITION" || m === "COOKBOOK" || m === "DOPAMINE HOLE");
-      subOpen("Behave", ["PERSONALITY", "ALERTS", "ASK FIRST", "MEMORY", "VOICE"].includes(m));
-      subOpen("Goals", m === "BUSINESS GOALS" || m === "PERSONAL GOALS" || / BINGO$/.test(m));
+      const st = CORE.menuState(m || "", coreHidden());   // which row is this screen's, which groups to open (from the manifests)
+      for (const id in st.cur) { const e = $(id); if (e) e.classList.toggle("cur", st.cur[id]); }
+      showSettings(st.settings);   // the cog's page holds Jarvis costs and the settings pages, so open there from them
+      for (const g in st.open) subOpen(g, st.open[g]);   // on one of their screens, show the group open
       menuStep = nav.push(() => setMenu(false));
     }
     const id = menuStep;
@@ -2503,7 +2801,7 @@
   function subOpen(name, on) { $("nav" + name).setAttribute("aria-expanded", on); $(name.toLowerCase() + "Sub").classList.toggle("on", on); }
   // Fewer buttons (Ben, 2026-11-21): Money also holds Customers; Health = Workouts, Nutrition, Dopamine hole;
   // the cog's page has "How Jarvis behaves" over Personality, Voice, Memory, Ask-first rules, Alerts.
-  const GROUPS = ["Money", "Health", "Goals", "Behave"];
+  const GROUPS = Object.keys(CORE.MENU_GROUPS);   // Money, Health, Goals, Behave (core_calc.js)
   for (const name of GROUPS) $("nav" + name).onclick = (e) => {   // one group open at a time, so the list stays short
     e.preventDefault();
     const open = $("nav" + name).getAttribute("aria-expanded") !== "true";
@@ -2537,7 +2835,9 @@
   drawer.addEventListener("touchstart", (e) => { swipeX = e.touches[0].clientX; }, { passive: true });
   drawer.addEventListener("touchend", (e) => { if (swipeX !== null && swipeX - e.changedTouches[0].clientX > 60) setMenu(false); swipeX = null; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
-
+  // Mk2: apply what the cloud said last time straight away (so nothing flickers), then ask it again.
+  if (!CORE_DEMO) { try { coreApply(JSON.parse(localStorage.getItem(CORE_KEY) || "null")); } catch {} setTimeout(coreBoot, 0); }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) coreBoot(); });   // back in front: settings may have changed elsewhere
 
   // Settings rows keep the menu open so you can see the switch change.
   $("signout").addEventListener("click", () => setMenu(false));
@@ -2929,6 +3229,7 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (M.book === "play") return loadPlay();
       if (M.book === "look") { M.data = { look: true }; return render(); }
       if (["alerts", "memory", "rules", "voice"].includes(M.book)) return loadSetPage(M.book);
+      if (M.book === "system") return loadSystem();
       if (M.book === "goalsBiz") return loadBiz();
       M.busy = refresh === "force" ? "Syncing with your bank…" : (refresh ? "Checking for new transactions…" : "Loading…");
       M.error = ""; render();
@@ -2944,6 +3245,8 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
     // -------------------------------------------------------------- open / close / tabs
     // Places: (book, tab). Opening a book always starts on Dashboard; every tab you tap and every
     // book you pick from the menu is a step that the back gesture undoes (see nav in the page).
+    const BOOK_TITLES = { bingo: "BINGO" };   // screens' titles come from the registry; bingo is opened from Personal goals
+    for (const it of CORE.menuItems()) if (it.book) BOOK_TITLES[it.book] = it.title;
     function show(book, tab) {
       const fresh = !el.classList.contains("on") || book !== M.book;
       if (book !== M.book) {
@@ -2954,8 +3257,8 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       if (!tabs.some(([k]) => k === tab) && !(M.book === "fit" && (tab === "fset" || tab === "ranks")) && !(M.book === "food" && tab === "calc") && !(M.book === "cook" && tab === "crecipe")) tab = tabs[0][0];   // Workouts' Settings: reached from Home
       el.querySelectorAll("nav button").forEach((b, i) => { b.style.display = tabs[i] ? "" : "none"; if (tabs[i]) { b.dataset.tab = tabs[i][0]; b.textContent = tabs[i][1]; } });   // screens with fewer than 4 tabs hide the rest
       M.tab = tab;
-      $("mtitle").textContent = { business: "BUSINESS", personal: "PERSONAL", costs: "JARVIS COSTS", crm: "CUSTOMERS", goalsBiz: "BUSINESS GOALS", goalsPers: "PERSONAL GOALS", bingo: "BINGO", persona: "PERSONALITY", calls: "CALLS", fit: "WORKOUTS", food: "NUTRITION", dope: "DOPAMINE HOLE", today: "TODAY", fb: "FEEDBACK", cook: "COOKBOOK", chk: "CHECKLISTS", play: "PLAY", look: "COLOURS", alerts: "ALERTS", rules: "ASK FIRST", memory: "MEMORY", voice: "VOICE" }[M.book];
-      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
+      $("mtitle").textContent = BOOK_TITLES[M.book] || "";
+      el.classList.toggle("costs", M.book === "costs" || !!GOALS[M.book] || M.book === "bingo" || M.book === "persona" || M.book === "calls" || M.book === "chk" || M.book === "today" || M.book === "look" || M.book === "system" || ["alerts", "memory", "rules", "voice"].includes(M.book));   // no Dashboard/Spending/... tabs there
       el.classList.toggle("look", M.book === "look");   // the Colours page lays out its own two halves
       el.classList.toggle("fit", M.book === "fit"); document.body.classList.toggle("fitui", M.book === "fit");   // Workouts' brighter, pinker look
       body.scrollTop = 0; hideTip(); el.classList.add("on");
@@ -2973,24 +3276,13 @@ return { CATEGORIES, NOT_SPEND, BILLS, fromPlaid, merchantKey, merchantName, cat
       nav.swap(setMenu(false, true), was ? () => show(from.book, from.tab) : hideMoney);
       show(book, "dash");
     }
-    $("moneyBiz").onclick = (e) => { e.preventDefault(); goBook("business"); };
-    $("moneyPers").onclick = (e) => { e.preventDefault(); goBook("personal"); };
-    $("navCosts").onclick = (e) => { e.preventDefault(); goBook("costs"); };
-    $("navCalls").onclick = (e) => { e.preventDefault(); goBook("calls"); };
-    $("navPersona").onclick = (e) => { e.preventDefault(); goBook("persona"); };
-    $("goalsBiz").onclick = (e) => { e.preventDefault(); goBook("goalsBiz"); };
-    $("goalsPers").onclick = (e) => { e.preventDefault(); goBook("goalsPers"); };
-    $("navCrm").onclick = (e) => { e.preventDefault(); goBook("crm"); };
-    $("navFit").onclick = (e) => { e.preventDefault(); goBook("fit"); };
-    $("navFood").onclick = (e) => { e.preventDefault(); goBook("food"); };
-    $("navDope").onclick = (e) => { e.preventDefault(); goBook("dope"); };
-    $("navToday").onclick = (e) => { e.preventDefault(); goBook("today"); };
-    $("navPlay").onclick = (e) => { e.preventDefault(); goBook("play"); };
-    $("navChk").onclick = (e) => { e.preventDefault(); goBook("chk"); };
-    $("navCook").onclick = (e) => { e.preventDefault(); goBook("cook"); };
-    $("navFeedback").onclick = (e) => { e.preventDefault(); if (M.book !== "fb" || !el.classList.contains("on")) FBS.from = window.jarvisPage(); FBS.sent = null; goBook("fb"); };   // remember where he was
-    $("navLook").onclick = (e) => { e.preventDefault(); goBook("look"); };
-    for (const b of ["alerts", "rules", "memory", "voice"]) $("nav" + b[0].toUpperCase() + b.slice(1)).onclick = (e) => { e.preventDefault(); goBook(b); };
+    // The menu's rows come from the module registry (core_calc.js MODULES): a row with a `book` opens that screen.
+    for (const it of CORE.menuItems()) {
+      if (!it.book || !$(it.id)) continue;
+      $(it.id).onclick = (e) => { e.preventDefault();
+        if (it.book === "fb") { if (M.book !== "fb" || !el.classList.contains("on")) FBS.from = window.jarvisPage(); FBS.sent = null; }   // remember where he was
+        goBook(it.book); };
+    }
     $("mmenu").onclick = (e) => { e.preventDefault(); setMenu(true); };
     el.querySelectorAll("nav button").forEach((b) => (b.onclick = () => {
       if (b.dataset.tab === M.tab) return;
@@ -4811,6 +5103,102 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
       if (page === "rules") { Object.assign(D.rules, p); return ok({ rules: D.rules }); }
       if (page === "voice") { const q = { ...p }; if (q.place) q.place = { name: q.place }; Object.assign(D.voice, q); return ok({ voice: D.voice }); }
       return ok({});
+    }
+
+    // -------------------------------------------------------------- Devices (Jarvis Mk2, Phase 0; cog > Devices)
+    // The device registry and the layered settings, on one page (book "system", title DEVICES). Data: /jarvis/core/*
+    // (tools_core.ts) through coreCall() in menu.js. Appended to settings.js by app/build.py.
+    //
+    // THE SETTINGS PATTERN (reuse it for any new settings page): add the setting to core_calc.js SETTINGS with
+    // `page: "<your page>"`, then put `settingCards("<your page>", boot)` in the page and call `wireSettings(...)`.
+    // Each row draws itself from the setting's type (switch / number / choice / text). A setting that a device may
+    // override gets an "Every device / This device only" picker, and saves to that layer.
+    const SY = { boot: null, events: null, demo: null };
+    const SY_EVENT = { "device.started": "Jarvis started", "device.woke": "Woke up", "device.left": "Went quiet", "device.registered": "New device added",
+      "device.renamed": "Renamed", "settings.changed": "A setting was changed", "timer.fired": "Timer went off", "reminder.fired": "Reminder", "workout.finished": "Workout finished" };
+    const syAgo = (iso) => { if (!iso) return ""; const m = Math.max(0, (Date.now() - new Date(iso).getTime()) / 60000);
+      return m < 1.5 ? "just now" : m < 60 ? `${Math.round(m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} day${Math.round(m / 1440) === 1 ? "" : "s"} ago`; };
+    function syDemo(route, p) {
+      const iso = (minsAgo) => new Date(Date.now() - minsAgo * 60000).toISOString();
+      const D = SY.demo = SY.demo || { global: {}, own: {}, devices: [
+        { id: "phone", name: "Phone", kind: "phone", caps: ["voice", "screen", "push"], last_seen: iso(0), online: true, settings: {} },
+        { id: "laptop", name: "Laptop", kind: "pc", caps: ["voice", "screen", "texts"], last_seen: iso(0.1), online: true, settings: {} },
+        { id: "desktop", name: "Desktop", kind: "pc", caps: ["voice", "screen"], last_seen: null, online: false, settings: {} }],
+        events: [{ id: 3, at: iso(4), type: "workout.finished", device: null, data: { name: "Push heavy" } }, { id: 2, at: iso(65), type: "timer.fired", device: null, data: { label: "pasta" } },
+          { id: 1, at: iso(190), type: "device.started", device: "laptop", data: {} }] };
+      if (route === "events") return Promise.resolve({ events: D.events });
+      if (route === "device") { const d = D.devices.find((x) => x.id === p.id); if (p.name) d.name = p.name; }
+      if (route === "setting") { const t = p.scope === "device" ? D.own : D.global; if (p.reset) delete t[p.key]; else t[p.key] = CORE.cleanSetting(p.key, p.value); }
+      const r = CORE.resolveSettings(D.global, D.own);
+      return Promise.resolve(JSON.parse(JSON.stringify({ device: D.devices[0], devices: D.devices, settings: r.values, from: r.from, modules: CORE.MODULES.map((m) => m.id) })));
+    }
+    async function sycall(route, p) {
+      if (DEMO) return syDemo(route, p || {});
+      const b = await coreCall(route, p);
+      if (b && b.device && b.settings) { try { localStorage.setItem(CORE_KEY, JSON.stringify(b)); } catch {} coreApply(b); }   // the whole app follows
+      return b;
+    }
+    async function loadSystem() {
+      M.data = { system: true }; M.error = ""; render();
+      try { SY.boot = await sycall("boot"); SY.events = (await sycall("events", { limit: 8 })).events; } catch (e) { M.error = e.message; }
+      if (M.book === "system") render();
+    }
+
+    // ---- the settings pattern
+    function settingRow(key, d, boot) {
+      const v = boot.settings[key], own = boot.from[key] === "device";
+      let input = "";
+      if (d.type === "bool") input = toggle("set-" + key, !!v).replace("<input", `<input data-set="${key}"`);
+      else if (d.type === "number") input = `<input type="number" inputmode="numeric" class="setnum" data-set="${key}" value="${esc(v)}" min="${d.min ?? ""}" max="${d.max ?? ""}">${d.unit ? `<span class="meta">${esc(d.unit)}</span>` : ""}`;
+      else if (d.type === "choice") input = `<select data-set="${key}">${d.options.map(([val, l]) => `<option value="${esc(val)}" ${val === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      else if (d.type === "text") input = `<input type="text" class="settext" data-set="${key}" value="${esc(v)}">`;
+      else return "";   // lists (Today's cards) get their own editor in a later phase
+      const scope = d.scope === "both" ? `<div class="setscope"><select data-scope="${key}" aria-label="Where this applies"><option value="global" ${own ? "" : "selected"}>Every device</option><option value="device" ${own ? "selected" : ""}>${esc(boot.device.name)} only</option></select></div>` : "";
+      return `<div class="sprow setrow"><div class="grow"><b>${esc(d.label)}</b><div class="meta">${esc(d.help || "")}</div>${scope}</div>${input}</div>`;
+    }
+    function settingCards(page, boot) {
+      const groups = {};
+      for (const [key, d] of Object.entries(CORE.settingDefs())) if (d.page === page) (groups[d.group] = groups[d.group] || []).push(settingRow(key, d, boot));
+      return Object.entries(groups).map(([g, rows]) => `<div class="card"><div class="label">${esc(g)}</div>${rows.join("")}</div>`).join("");
+    }
+    function wireSettings(root, getBoot, setBoot, redraw) {
+      const scopeOf = (key) => { const s = root.querySelector(`[data-scope="${key}"]`); return s ? s.value : (CORE.settingDefs()[key].scope === "device" ? "device" : "global"); };
+      const send = async (p) => { let msg = "Saved"; try { setBoot(await sycall("setting", p)); } catch (e) { msg = "Couldn't save: " + e.message; } redraw(); sv(msg); };
+      root.querySelectorAll("[data-set]").forEach((inp) => (inp.onchange = () => { const key = inp.dataset.set;
+        send({ key, value: inp.type === "checkbox" ? inp.checked : inp.value, scope: scopeOf(key) }); }));
+      root.querySelectorAll("[data-scope]").forEach((sel) => (sel.onchange = () => { const key = sel.dataset.scope;
+        // "this device only" keeps today's value as this device's own; "every device" drops this device's own value
+        send(sel.value === "device" ? { key, value: getBoot().settings[key], scope: "device" } : { key, scope: "device", reset: true }); }));
+    }
+
+    // ---- the page
+    function renderSystem() {
+      const b = SY.boot;
+      if (!b) { body.innerHTML = M.error ? `<div class="note err">${esc(M.error)}</div>` : `<div class="note">Loading…</div>`; return; }
+      const state = (d) => d.id === b.device.id ? "This device" : d.kind === "phone" ? (d.last_seen ? `Last used ${syAgo(d.last_seen)}` : "Not used yet")
+        : d.online ? "On now" : d.last_seen ? `Off · last on ${syAgo(d.last_seen)}` : "Jarvis isn't set up on it yet";
+      const nameOf = (id) => (b.devices.find((d) => d.id === id) || {}).name || "";
+      const evText = (e) => { const what = SY_EVENT[e.type] || e.type, extra = e.data && (e.data.label || e.data.name || e.data.to);
+        return `${esc(what)}${extra && !/^device\./.test(e.type) || e.type === "device.renamed" ? `: ${esc(extra)}` : ""}`; };
+      body.innerHTML = `<div class="note" style="margin-top:0">Every device Jarvis runs on. Changes save as you make them.</div>
+        <div class="card"><div class="label">Your devices</div>${b.devices.map((d) => `<div class="sprow"><span class="sydot ${d.id === b.device.id || d.online ? "on" : ""}"></span>
+          <div class="grow"><b>${esc(d.name)}</b><div class="meta">${d.kind === "phone" ? "Phone" : "Computer"} · ${esc(state(d))}</div></div>
+          <button class="btn quiet sybtn" data-ren="${esc(d.id)}">Rename</button></div>`).join("")}</div>
+        ${settingCards("system", b)}
+        ${SY.events && SY.events.length ? `<div class="card"><div class="label">Lately</div>${SY.events.map((e) => `<div class="sprow"><div class="grow"><b class="syev">${evText(e)}</b>
+          <div class="meta">${e.device && nameOf(e.device) ? esc(nameOf(e.device)) + " · " : ""}${syAgo(e.at)}</div></div></div>`).join("")}</div>` : ""}
+        <div class="note" id="spnote"></div>`;
+      wireSettings(body, () => SY.boot, (nb) => { SY.boot = nb; }, renderSystem);
+      body.querySelectorAll("[data-ren]").forEach((btn) => (btn.onclick = () => renameSheet(b.devices.find((d) => d.id === btn.dataset.ren))));
+    }
+    function renameSheet(d) {
+      openSheet(`<h2>Rename ${esc(d.name)}</h2><div class="meta">It's what you'll say: "on my ${esc(d.name.toLowerCase())}".</div>
+        <input id="dn" type="text" maxlength="24" value="${esc(d.name)}">
+        <div class="btns"><button class="btn" id="ds">Save</button><button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`, (box) => {
+        box.querySelector("#sx").onclick = closeSheet;
+        const save = async () => { try { SY.boot = await sycall("device", { id: d.id, name: box.querySelector("#dn").value }); closeSheet(); renderSystem(); } catch (e) { sheetErr(e.message); } };
+        box.querySelector("#ds").onclick = save; box.querySelector("#dn").onkeydown = (e) => { if (e.key === "Enter") save(); };
+      });
     }
 
     // -------------------------------------------------------------- Workouts (2026-11-20, Ben; Phase 1 = logging)
@@ -7080,15 +7468,20 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
     const money0 = (n) => "$" + Math.round(+n || 0).toLocaleString();
     const tdDay = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 
-    function renderToday() {
-      const t = M.data || {}, b = t.business, w = t.weather, h = new Date().getHours();
+    // One function per card (Jarvis Mk2, Phase 0). Which cards show, and in what order, comes from the registry:
+    // core_calc.js TODAY_CARDS + the setting today.cards (the cloud sends the list as t.cards). A new card = a
+    // function here + an entry in TODAY_CARDS; each returns its HTML, or "" when it has nothing to show.
+    const tdTile = (attrs, n, label, cls = "") => `<a class="tdtile ${cls}" ${attrs}><b>${n}</b><span>${label}</span></a>`;
+    const TD_CARDS = {
+    head(t) {
+      const w = t.weather, h = new Date().getHours();
       const hello = h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
       const when = new Date((t.day || "") + "T12:00:00").toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
-      const tile = (attrs, n, label, cls = "") => `<a class="tdtile ${cls}" ${attrs}><b>${n}</b><span>${label}</span></a>`;
-      let x = `<div class="tdhead"><div class="tdhi">${hello}, Ben</div><div class="tdwhen">${esc(when)}</div>
+      return `<div class="tdhead"><div class="tdhi">${hello}, Ben</div><div class="tdwhen">${esc(when)}</div>
         ${w ? `<div class="tdwx"><b>${w.now}°</b> ${esc(w.sky)} · high ${w.high}° low ${w.low}°${w.rain >= 20 ? ` · ${w.rain}% rain` : ""}<span> · ${esc(w.place)}</span></div>` : ""}</div>`;
-
-      // business: today's visits, then what needs him
+    },
+    business(t) {   // today's visits, then what needs him
+      const b = t.business, tile = tdTile; let x = "";
       if (b) {
         x += `<div class="sect"><span class="label">Business</span><a class="tdmore" href="crm/">Open CRM ›</a></div><div class="card tdcard">`;
         if (b.jobs.length) x += `<a class="tdrow tdhd" href="${crmLink("route")}"><div class="grow"><b>${b.jobs.length} visit${b.jobs.length === 1 ? "" : "s"} today</b><div class="meta">Today's route ›</div></div></a>` +
@@ -7103,9 +7496,10 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
           ${tile(`href="${crmLink("invoices")}"`, money0(b.unpaid), `unpaid · ${b.unpaidCount} invoice${b.unpaidCount === 1 ? "" : "s"}`)}
           ${t.books && t.books.review ? tile(`href="${crmLink("books?f=payee")}"`, t.books.review, "transactions to sort") : ""}</div></div>`;
       }
-
-      // calendar, reminders, to-dos
-      const cal = t.calendar, rem = t.reminders || [], td = t.todos;
+      return x;
+    },
+    day(t) {   // calendar, reminders, to-dos
+      const cal = t.calendar, rem = t.reminders || [], td = t.todos; let x = "";
       if (cal || rem.length || (td && td.open)) {
         x += `<div class="sect"><span class="label">Your day</span></div><div class="card tdcard">`;
         if (cal) x += cal.length ? cal.map((e) => `<div class="tdrow"><span class="tdtime">${e.allDay ? "All day" : esc(e.time)}</span><div class="grow"><div class="name">${esc(e.title)}</div>${e.where ? `<div class="meta">${esc(e.where)}</div>` : ""}</div></div>`).join("")
@@ -7115,9 +7509,10 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
           ${i.due ? `<div class="meta ${i.overdue ? "tdlate" : ""}">${i.overdue ? "Overdue · " : i.today ? "Due today · " : "Due "}${tdDay(i.due)}</div>` : ""}</div></div>`).join("");
         x += `</div>`;
       }
-
-      // health: workout, food, habits
-      const f = t.fit, fd = t.food, hb = t.habits;
+      return x;
+    },
+    health(t) {   // workout, food
+      const f = t.fit, fd = t.food; let x = "";
       if (f || fd) {
         x += `<div class="sect"><span class="label">Health</span></div><div class="tdhealth">`;
         if (f) x += `<button class="card tdh" data-tgo="fit"><span class="tdhl">Workouts</span>${f.live ? `<b class="tdlive">In progress</b><span class="meta">${esc(f.live.name)} · tap to carry on</span>`
@@ -7129,14 +7524,20 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
             ${tg.protein ? `<span class="tdbar p">${bar(fd.totals.protein, tg.protein)}</span>` : ""}</button>`; }
         x += `</div>`;
       }
-      if (hb && hb.list) x += habitSection(hb);
-
-      // anything in progress / for later
+      return x;
+    },
+    habits(t) { const hb = t.habits; return hb && hb.list ? habitSection(hb) : ""; },
+    also(t) {   // anything in progress / for later
       const extra = [];
       if (t.checklist) extra.push(`<button class="tdrow" data-tgo="chk"><div class="grow"><div class="name">Loading the truck</div><div class="meta">${t.checklist.done} of ${t.checklist.total} items</div></div><span class="chev">›</span></button>`);
       if (t.feedback && (t.feedback.open || t.feedback.fixedRecently)) extra.push(`<button class="tdrow" data-tgo="fb"><div class="grow"><div class="name">Feedback & bugs</div>
         <div class="meta">${t.feedback.open ? `${t.feedback.open} open` : "Nothing open"}${t.feedback.fixedRecently ? ` · ${t.feedback.fixedRecently} fixed lately` : ""}</div></div><span class="chev">›</span></button>`);
-      if (extra.length) x += `<div class="sect"><span class="label">Also</span></div><div class="card tdcard">${extra.join("")}</div>`;
+      return extra.length ? `<div class="sect"><span class="label">Also</span></div><div class="card tdcard">${extra.join("")}</div>` : "";
+    } };
+    function renderTodayScreen() {   // not "renderToday": Nutrition has its own Today tab with that name
+      const t = M.data || {};
+      const cards = t.cards || CORE.todayPlan(core.device, core.settings).cards;
+      let x = cards.map((id) => (TD_CARDS[id] ? TD_CARDS[id](t) : "")).join("");
       x += `<div class="note" style="text-align:center">Updated ${t.at ? new Date(t.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "just now"} · <a href="#" id="tdre">refresh</a></div>`;
       body.innerHTML = `<div class="tday">${x}</div>`;
       body.querySelectorAll("[data-tgo]").forEach((b2) => (b2.onclick = (e) => { e.preventDefault(); todayGo(b2.dataset.tgo); }));
@@ -7344,7 +7745,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 962bd18 \u00b7 built 2026-11-30 08:07";
+    const APP_VERSION = "phone 9d40f44+changes \u00b7 built 2026-11-30 17:45";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
@@ -9657,13 +10058,14 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
         else if (M.book === "fit") renderFit();
         else if (M.book === "food") renderFood();
         else if (M.book === "dope") renderDope();
-        else if (M.book === "today") renderToday();
+        else if (M.book === "today") renderTodayScreen();
         else if (M.book === "fb") renderFb();
         else if (M.book === "cook") renderCook();
         else if (M.book === "chk") renderChk();
         else if (M.book === "play") renderPlay();
         else if (M.book === "look") renderLook();
         else if (["alerts", "memory", "rules", "voice"].includes(M.book)) renderSetPage();
+        else if (M.book === "system") renderSystem();
         else if (M.book === "costs") renderCosts();
         else if (M.book === "crm") renderCrm();
         else ({ dash: renderDash, spend: renderSpending, recur: renderRecurring, tx: renderTx }[M.tab] || renderDash)();
