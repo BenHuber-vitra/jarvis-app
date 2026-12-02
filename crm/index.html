@@ -6487,6 +6487,32 @@ if (IS_LAPTOP) { $("#toJarvis").setAttribute("href", "/"); }
   try { await load(); }
   catch (e) { if (e.message !== "not paired") $("#view").innerHTML = `<div class="empty"><b>Couldn't load the CRM.</b>${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; return; }
   render();
+  // A check-in from Jarvis that is waiting (FB-0014: a tapped notification sometimes just brings the app back where
+  // it was, here): a bar across the top, one tap = the chat with the question. Ben's own phone only.
+  const ciBar = (o) => {
+    let b = document.getElementById("cibar");
+    if (!o) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("button"); b.id = "cibar"; b.type = "button"; b.style.cssText = "position:fixed;z-index:90;left:12px;right:12px;top:calc(env(safe-area-inset-top, 0px) + 10px);max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;font:inherit;font-size:14px;line-height:1.3;color:#fff;background:#1a1c4b;border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer"; document.body.appendChild(b); }
+    b.textContent = (o.name || "Jarvis") + " is asking: " + (o.text.length > 90 ? o.text.slice(0, 88).replace(/\s+\S*$/, "") + "…" : o.text) + "  ·  Tap to answer";
+    b.onclick = () => { b.remove(); if (!DEMO) location.href = "../?checkin=" + encodeURIComponent(o.id); };
+    clearTimeout(ciBar.t); ciBar.t = setTimeout(() => ciBar(null), 30000);
+  };
+  const ciCheck = async () => {
+    if (DEMO || IS_LAPTOP || !ME.owner) return;
+    try {
+      const o = (await call("checkin", "open")).open;
+      let seen = ""; try { seen = sessionStorage.getItem("vitra.ciBar") || ""; } catch {}
+      if (!o || o.id === seen || Date.now() - new Date(o.at || 0).getTime() > 30 * 60000) return ciBar(null);
+      try { sessionStorage.setItem("vitra.ciBar", o.id); } catch {}
+      ciBar(o);
+    } catch { /* offline, or not Ben's phone */ }
+  };
+  if (DEMO) window.vitraDemoCheckin = () => ciBar({ id: "demo", name: "The Coach", text: "Ben, did you train today? It would be number 2 of 3 this week." });
+  ciCheck();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) ciCheck(); });
+  // an alert tapped while the app shows the CRM: go where it points (the chat, a call's summary)
+  window.addEventListener("jarvis:native", (e) => { const d = e.detail || {};
+    if (d.type === "open" && /^\.\/\?[a-z]+=/.test(String(d.url || ""))) location.href = "." + d.url; });
   // fresh data when coming back to the app (another device may have changed something)
   let last = Date.now();
   document.addEventListener("visibilitychange", async () => {

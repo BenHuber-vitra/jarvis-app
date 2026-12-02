@@ -1464,7 +1464,7 @@
      flashing through on top). cov-talk: a menu screen, live workout or game covers the talk screen. cov-money: a live
      workout or game covers the menu screen, whose content goes (its solid background stays). Layers that sit on top
      (sheets, tooltip, menu, overlays) are left alone. */
-  body.cov-talk > :not(#money):not(#msheet):not(#mtip):not(#drawer):not(#scrim):not(#fitlive):not(#playgame):not(#cookmode):not(.rtoast):not(#tapany):not(#unpaired):not(#signin):not(script):not(style) { visibility: hidden; }
+  body.cov-talk > :not(#money):not(#msheet):not(#mtip):not(#drawer):not(#scrim):not(#fitlive):not(#playgame):not(#cookmode):not(#cibar):not(.rtoast):not(#tapany):not(#unpaired):not(#signin):not(script):not(style) { visibility: hidden; }
   body.cov-money #money.on > * { visibility: hidden; }
 
   /* ---------------------------------------------------------- Feedback & Bugs (2026-11-22): theme colours only */
@@ -3642,7 +3642,20 @@ return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberO
     let shown = "", demo = null;
     const hide = () => { box.innerHTML = ""; box.classList.remove("on"); };
     const post = (route, b) => call("/checkin/" + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b || {}) });
+    // A check-in he hasn't seen, while a menu screen covers the chat (FB-0014: a tapped notification doesn't always
+    // bring the chat up): a bar across the top, one tap = the chat with the question.
+    const covered = () => $("money").classList.contains("on") || document.body.classList.contains("menu");
+    function bar(o) {
+      let b = $("cibar");
+      if (!o) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement("button"); b.id = "cibar"; b.type = "button"; b.style.cssText = "position:fixed;z-index:90;left:12px;right:12px;top:calc(env(safe-area-inset-top, 0px) + 10px);max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;font:inherit;font-size:14px;line-height:1.3;color:#fff;background:#1a1c4b;border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer"; document.body.appendChild(b); }
+      b.textContent = o.name + " is asking: " + (o.text.length > 90 ? o.text.slice(0, 88).replace(/\s+\S*$/, "") + "…" : o.text) + "  ·  Tap to answer";
+      b.onclick = () => { b.remove(); nav.home(); };
+      clearTimeout(bar.t); bar.t = setTimeout(() => bar(null), 30000);
+    }
     function show(o, say) {
+      if (!o || !covered()) bar(null);
+      else if (o.id !== shown && (isDemo || Date.now() - new Date(o.at || 0).getTime() < 30 * 60000)) bar(o);
       if (!o) { hide(); try { if (!isDemo && window.jarvisNative) window.jarvisNative.send({ type: "alerts_clear", tag: "checkin-" }); } catch { /* the old web app */ } return; }
       if (o.id !== shown) {   // the question itself, once
         shown = o.id;
@@ -9157,7 +9170,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 7840dce \u00b7 built 2026-12-02 00:41";
+    const APP_VERSION = "phone 7840dce+changes \u00b7 built 2026-12-02 12:18";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
@@ -11860,9 +11873,14 @@ return { RARITIES, MODS, PACKS, CARDS, rollPack, daySeed, seeded, dailyEquation,
     if ("serviceWorker" in navigator) {
       // updateViaCache "none": the browser always checks sw.js itself for a new version
       navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => reg.update()).catch(() => {});
-      // when a new version takes over, reload once so the new page is what you see
-      let reloaded = false;
-      navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+      // When a new version takes over, reload once so the new page is what you see. Never in the middle of things
+      // (FB-0013: his morning briefing was wiped off the screen): with anything in the transcript, or Jarvis busy,
+      // the reload waits until the app is in the background.
+      let reloaded = false, reloadAway = false;
+      const freshPage = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (S.state === "idle" && !logEl.childElementCount) freshPage(); else reloadAway = true; });
+      document.addEventListener("visibilitychange", () => { if (reloadAway && document.visibilityState === "hidden" && S.state === "idle") freshPage(); });
     }
     if (await authHeaders()) { subscribeAlerts(false).catch(() => {}); loadBrain(); }
     TIMERS.refresh();   // alerts sign-up fresh; the model picker
