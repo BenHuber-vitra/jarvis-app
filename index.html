@@ -1906,16 +1906,16 @@
   body #brainSel.opus { border-color: rgba(var(--th-a, 255,79,184),0.7); box-shadow: 0 0 10px rgba(var(--th-a, 255,79,184),0.35); }
 
   /* typing: a glass pill with a glow, and a gradient send button */
-  body form input { border-radius: 14px; background: rgba(var(--th-input, 10,14,40),0.55); border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 2px 6px rgba(0,0,0,0.25);
+  body form input, body form textarea { border-radius: 14px; background: rgba(var(--th-input, 10,14,40),0.55); border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 2px 6px rgba(0,0,0,0.25);
     transition: border-color 0.2s, box-shadow 0.2s; }
-  body form input:focus { border-color: rgba(var(--th-core1, 79,216,255),0.9); box-shadow: inset 0 2px 6px rgba(0,0,0,0.25), 0 0 0 3px rgba(var(--th-core1, 79,216,255),0.2), 0 0 16px rgba(var(--th-core1, 79,216,255),0.3); }
+  body form input:focus, body form textarea:focus { border-color: rgba(var(--th-core1, 79,216,255),0.9); box-shadow: inset 0 2px 6px rgba(0,0,0,0.25), 0 0 0 3px rgba(var(--th-core1, 79,216,255),0.2), 0 0 16px rgba(var(--th-core1, 79,216,255),0.3); }
   body aside form, body aside #modes + form { border-top-color: rgba(255,255,255,0.07); }
   body form button.small, body aside form button { border-radius: 14px; border: 0; color: var(--th-on, #04101c); font-weight: 700;
     background: linear-gradient(135deg, color-mix(in srgb, var(--th-core1-hex, #4fd8ff) 85%, #fff), var(--th-core1-hex, #4fd8ff) 55%, color-mix(in srgb, var(--th-core1-hex, #4fd8ff) 60%, var(--magenta)));
     box-shadow: 0 4px 14px rgba(var(--th-core1, 79,216,255),0.4), inset 0 1px 0 rgba(255,255,255,0.45); transition: transform 0.08s, filter 0.2s; }
   body form button.small:active, body aside form button:active { transform: scale(0.95); filter: brightness(1.15); }
   body aside form button.stop { color: #2a1500; background: linear-gradient(135deg, #ffd48a, var(--amber)); box-shadow: 0 4px 14px rgba(255,181,71,0.45); }
-  body #f.review input { border-color: rgba(var(--th-a, 255,79,184),0.9); box-shadow: 0 0 0 3px rgba(var(--th-a, 255,79,184),0.22), 0 0 16px rgba(var(--th-a, 255,79,184),0.3); }
+  body #f.review input, body #f.review textarea { border-color: rgba(var(--th-a, 255,79,184),0.9); box-shadow: 0 0 0 3px rgba(var(--th-a, 255,79,184),0.22), 0 0 16px rgba(var(--th-a, 255,79,184),0.3); }
 
   /* the phone's Talk button: a glowing orb with a slowly turning ring; recording pulses rings outward in Ben's colour */
   body #talk { position: relative; border: 0; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.5);
@@ -2032,7 +2032,7 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
     color: var(--cyan); text-decoration: none; font-size: 15px; letter-spacing: 0.08em; }
   .msg.user .who { color: var(--magenta); } .msg.user .body { color: #e4d3e6; } .msg.info .body { font-size: 14px; color: var(--muted); font-style: italic; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  #controls { display: flex; align-items: center; gap: 10px; padding: 8px 12px 16px; z-index: 2; flex: none; }
+  #controls { display: flex; align-items: flex-end; gap: 10px; padding: 8px 12px 16px; z-index: 2; flex: none; }
   /* quick answers under a check-in (Phase C) */
   #cichips { display: none; flex-wrap: wrap; gap: 8px; padding: 8px 12px 0; z-index: 2; flex: none; }
   #cichips.on { display: flex; }
@@ -2049,17 +2049,21 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   body.mode-typing #talk { display: none; }
   .msg.user.live .body { color: #f3d9ef; font-style: italic; opacity: 0.85; }
   .msg.user.live .who::after { content: " · listening"; color: var(--muted); }
-  #f.review input { border-color: var(--magenta); box-shadow: 0 0 0 2px rgba(214,64,168,0.18); }
+  #f.review textarea { border-color: var(--magenta); box-shadow: 0 0 0 2px rgba(214,64,168,0.18); }
   #f.review button { border-color: var(--magenta); color: #f0a6d8; }
+  #talk { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #talk { flex: none; width: 74px; height: 74px; border-radius: 50%; border: 2px solid var(--cyan); background: rgba(79,216,255,0.08);
     color: var(--cyan); font-family: "Orbitron", sans-serif; font-size: 10px; letter-spacing: 0.15em; box-shadow: 0 0 18px rgba(79,216,255,0.35); }
   #talk.rec { border-color: var(--magenta); color: var(--magenta); background: rgba(214,64,168,0.12); box-shadow: 0 0 26px rgba(214,64,168,0.55); animation: recpulse 1s ease-in-out infinite; }
   #talk.busy { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 18px rgba(255,181,71,0.4); }
   @keyframes recpulse { 50% { transform: scale(1.06); } }
-  form { flex: 1; display: flex; gap: 8px; min-width: 0; }
-  input { flex: 1; min-width: 0; background: rgba(2,10,20,0.7); border: 1px solid var(--line); color: var(--text); font: inherit;
+  form { flex: 1; display: flex; gap: 8px; min-width: 0; align-items: flex-end; }
+  input, textarea { flex: 1; min-width: 0; background: rgba(2,10,20,0.7); border: 1px solid var(--line); color: var(--text); font: inherit;
     font-size: 16px; padding: 12px; border-radius: 4px; outline: none; }
-  input:focus { border-color: var(--cyan); }
+  input:focus, textarea:focus { border-color: var(--cyan); }
+  /* the message box grows with what's in it (FB-0012), up to about a third of the screen, then scrolls */
+  #in { resize: none; height: 48px; min-height: 48px; max-height: 34vh; line-height: 1.35; overflow-y: auto; display: block; }
+  #f button.small { height: 48px; flex: none; }
   button.small { background: transparent; color: var(--cyan); border: 1px solid var(--cyan-dim); border-radius: 4px; font-family: "Orbitron", sans-serif;
     font-size: 10px; letter-spacing: 0.15em; padding: 0 12px; }
   /* sign-in */
@@ -2135,7 +2139,7 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
 <div id="modes" role="group" aria-label="How to talk"><button data-mode="conversation">Conversation</button><button data-mode="review">Voice + review</button><button data-mode="typing">Typing</button><select id="brainSel" aria-label="Which model answers" title="Which model answers"><option value="haiku">Haiku 5.5 · fast</option><option value="opus">Opus 5.5 · smartest</option></select></div>
 <div id="controls">
   <button id="talk" aria-label="Talk to Jarvis">TALK</button>
-  <form id="f" autocomplete="off"><input id="in" placeholder="Or type to Jarvis…" aria-label="Message Jarvis"><button class="small" type="submit">Send</button></form>
+  <form id="f" autocomplete="off"><textarea id="in" rows="1" enterkeyhint="send" placeholder="Or type to Jarvis…" aria-label="Message Jarvis"></textarea><button class="small" type="submit">Send</button></form>
 </div>
 <div id="tapany"><div>Tap anywhere to talk</div></div>
 <div id="unpaired"><div class="box">
@@ -2406,17 +2410,34 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
     });
   }
   window.addEventListener("scroll", () => { if (window.scrollY) pageTop(); }, { passive: true });
+  // The box grows with its text instead of scrolling sideways (FB-0012). Enter sends; Shift+Enter is a new line.
+  function growBox() {
+    inp.style.height = "auto";
+    inp.style.height = Math.min(inp.scrollHeight + 2, Math.round(window.innerHeight * 0.34)) + "px";
+    if (inp.scrollHeight > inp.clientHeight + 4) inp.scrollTop = inp.scrollHeight;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  window.jarvisGrowBox = growBox;
+  inp.addEventListener("input", growBox);
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("f").requestSubmit(); } });
   $("f").addEventListener("submit", (e) => {
     e.preventDefault(); audioCtx();
-    const t = $("in").value.trim(); if (t) { $("in").value = ""; $("in").blur(); ask(t); }
+    if (S.state === "listening") cancelListening();   // sending what's in the box ends the listening that was filling it
+    const t = $("in").value.trim(); if (t) { $("in").value = ""; growBox(); $("in").blur(); ask(t); }
   });
 
   // ------------------------------------------------------------------ listening (tap to talk)
   // Three ways to talk (Ben, 2026-11-20), a switch above Talk, remembered on this phone:
   //   conversation: your words appear live as you speak; it sends by itself when you stop, and after
   //                 Jarvis answers it listens again (say nothing for a few seconds and it rests);
-  //   review:       live words too, but they land in the text box for you to fix and Send;
+  //   review:       your words are written straight into the text box as you speak (it grows with them) and it
+  //                 keeps listening until you tap Talk again; fix the text and Send;
   //   typing:       no listening; Talk is hidden.
+  // Push to talk (FB-0012, 2026-12-02): HOLD Talk in either voice mode and it listens for as long as you hold,
+  // however long you pause, and finishes when you let go. A tap works as before.
+  // Limits: the pause that sends (Conversation, tapped) is the setting talk.pause_seconds; one stretch of
+  // listening is at most MAX_LISTEN_S (the live transcript's pass lasts 120 s).
+  const MAX_LISTEN_S = 110;
   // Live words come from ElevenLabs' real-time speech-to-text: the cloud hands out a single-use pass
   // (/stt-token), the mic is streamed as 16 kHz PCM, partial text shows in a bubble as you speak, and the
   // committed text is what gets sent. The old recording -> /stt path still runs alongside as a fallback.
@@ -2452,8 +2473,12 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   // A live session: a bubble that fills in as he speaks, fed by ElevenLabs' real-time transcription.
   function startLive(stream) {
     const L = { ws: null, ready: false, queue: [], committed: "", partial: "", done: null, bubble: null, proc: null, sink: null, src: null };
-    L.bubble = add("user live", "Ben", "…");
-    const show = () => { L.bubble.textContent = (L.committed + " " + L.partial).trim() || "…"; logEl.scrollTop = logEl.scrollHeight; };
+    L.toBox = mode() === "review";   // Voice + review: straight into the box, after whatever is already in it
+    L.base = L.toBox ? inp.value.trim() : "";
+    if (L.toBox) document.getElementById("f").classList.add("review"); else L.bubble = add("user live", "Ben", "…");
+    const show = () => { if (L.dead) return; const t = (L.committed + " " + L.partial).trim();
+      if (L.toBox) { inp.value = (L.base + " " + t).trim(); growBox(); }
+      else { L.bubble.textContent = t || "…"; logEl.scrollTop = logEl.scrollHeight; } };
     L.finished = new Promise((res) => (L.done = res));
     (async () => {
       try {
@@ -2502,7 +2527,7 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
       try { L.ws && L.ws.close(); } catch {}
       return L.failed ? "" : (L.committed + " " + L.partial).trim();
     };
-    L.drop = () => { L.bubble.parentElement.remove(); };
+    L.drop = () => { L.dead = true; if (L.bubble) L.bubble.parentElement.remove(); };
     return L;
   }
 
@@ -2512,14 +2537,18 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch { info("I need microphone access to hear you. Allow it in Chrome's site settings."); return; }
+    if (opts.hold && !holding) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; return; }   // let go before the mic opened
     const type = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/mp4";
     rec = new MediaRecorder(micStream, { mimeType: type }); chunks = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = () => finish(new Blob(chunks, { type: rec.mimeType }));
     rec.start(250); setState("listening");
     live = startLive(micStream);
-    // stop by itself after ~1.3 s of quiet once you've said something (or 20 s at most); in a
-    // conversation's follow-up turn, rest if nothing is said for 7 s
+    // A tapped Conversation turn stops by itself after a pause once you've said something (talk.pause_seconds,
+    // 1.3 s unless changed); held, or in Voice + review, only you stop it. In a conversation's follow-up turn,
+    // rest if nothing is said for 7 s.
+    const own = opts.hold || mode() === "review";
+    const pauseMs = Math.max(0.6, Math.min(6, +((window.jarvisCore && window.jarvisCore.get("talk.pause_seconds")) || 1.3) || 1.3)) * 1000;
     const mic = ac.createMediaStreamSource(micStream), an = ac.createAnalyser(); an.fftSize = 1024; mic.connect(an);
     const b = new Float32Array(1024); let heard = false, quietSince = 0; const t0 = performance.now();
     const tick = () => {
@@ -2529,7 +2558,9 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
       const now = performance.now();
       if (rms > 0.02) { heard = true; quietSince = 0; } else if (heard && !quietSince) quietSince = now;
       if (!heard && opts.followUp && now - t0 > ((window.jarvisVoice && window.jarvisVoice.followup) || 7) * 1000) { cancelListening(); return; }
-      if ((heard && quietSince && now - quietSince > 1300) || now - t0 > 20000) { stopListening(); return; }
+      if (!heard && !opts.hold && now - t0 > 20000) { cancelListening(); return; }                         // nothing said at all
+      if (own && !opts.hold && heard && quietSince && now - quietSince > 10000) { stopListening(); return; }   // review: 10 s of quiet ends it
+      if ((!own && heard && quietSince && now - quietSince > pauseMs) || now - t0 > MAX_LISTEN_S * 1000) { stopListening(); return; }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -2540,9 +2571,10 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   }
   function cancelListening() {   // stop without sending anything
     cancelled = true; stopListening();
-    if (live) { live.stop(); live.drop(); live = null; }
+    if (live) { const L = live; live = null; L.drop(); L.stop(); }   // drop first: late words must not land in the box
     setState("idle");
   }
+  const intoBox = (L, text) => { inp.value = (((L && L.base) || "") + " " + text).trim(); growBox(); document.getElementById("f").classList.toggle("review", !!inp.value); };
   async function finish(blob) {
     rec = null;
     if (cancelled) return;
@@ -2556,17 +2588,36 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
       }
     } catch (e) { if (e.message !== "signed out") info(e.message); }
     if (L) L.drop();
-    if (!text) { info("Didn't catch anything."); setState("idle"); return; }
-    if (mode() === "review") {   // put it in the box to check and Send
-      inp.value = text; setState("idle");
-      document.getElementById("f").classList.add("review");
+    if (!text) { if (L && L.toBox) intoBox(L, ""); info("Didn't catch anything."); setState("idle"); return; }
+    if ((L && L.toBox) || mode() === "review") {   // in the box to check and Send
+      intoBox(L, text); setState("idle");
       return;
     }
     ask(text, true);
   }
   inp.addEventListener("input", () => { if (!inp.value) document.getElementById("f").classList.remove("review"); });
   document.getElementById("f").addEventListener("submit", () => document.getElementById("f").classList.remove("review"));
+  // Hold = push to talk. After HOLD_MS with the finger still down it starts listening; letting go finishes.
+  const HOLD_MS = 350;
+  let holding = false, holdTimer = 0, holdUsed = false;
+  talk.addEventListener("pointerdown", (e) => {
+    if (e.button || S.state !== "idle" || mode() === "typing") return;
+    try { talk.setPointerCapture(e.pointerId); } catch {}
+    audioCtx();
+    holdTimer = setTimeout(() => { holdTimer = 0; holding = true; holdUsed = true; tapAny.classList.remove("on");
+      try { navigator.vibrate && navigator.vibrate(15); } catch {}
+      startListening({ hold: true }); }, HOLD_MS);
+  });
+  const letGo = () => {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+    if (!holding) return;
+    holding = false;
+    if (S.state === "listening") stopListening();
+  };
+  talk.addEventListener("pointerup", letGo); talk.addEventListener("pointercancel", letGo);
+  talk.addEventListener("contextmenu", (e) => e.preventDefault());
   talk.onclick = () => {
+    if (holdUsed) { holdUsed = false; return; }   // the click that ends a hold isn't a tap
     tapAny.classList.remove("on");
     audioCtx();
     if (S.state === "listening") stopListening();
@@ -2901,6 +2952,9 @@ const SETTINGS = {
     label: "Computers speak alerts", help: "Your phone always gets the notification. A computer says it out loud only if it's on." },
   "talk.timer_cards": { type: "bool", def: true, scope: "both", page: "system", group: "Alerts",
     label: "Show running timers on the talk screen", help: "A small card with the countdown while a timer or reminder is going, on the phone and in the laptop window." },
+  "talk.pause_seconds": { type: "choice", def: "1.3", options: [["1", "1 second"], ["1.3", "1.3 seconds"], ["2", "2 seconds"], ["3", "3 seconds"], ["4", "4 seconds"]],
+    scope: "device", kinds: ["phone"], page: "system", group: "Talking",
+    label: "Send after a pause of", help: "In Conversation, Jarvis takes a pause this long as the end of what you're saying. Hold Talk down instead and he waits until you let go, however long you pause." },
   "events.keep_days": { type: "number", def: 30, min: 3, max: 365, scope: "global", page: "system", group: "History",
     label: "Keep the event log for", help: "Days of \"what happened\" history kept for automations.", unit: "days" },
   // kinds: only shown on (and meant for) these kinds of device. native: only inside the Android app.
@@ -8509,10 +8563,10 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
     function slipSheet(s) {
       const h = DH.data.habits.find((x) => x.id === s.habit);
       openSheet(`<h2>${esc(h ? h.name : s.habit)}</h2><div class="meta">${esc(new Date(s.day + "T12:00").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" }))}${slipText(h, s) ? " · " + esc(slipText(h, s)) : ""}${s.note ? " · " + esc(s.note) : ""}</div>
-        ${s.source === "auto" ? `<div class="note">Added automatically from your ${h && h.auto === "gym" ? "Workouts (a gym day you were behind on)" : "Nutrition log"}. To change it, change that entry, or turn the habit's automatic rule off in Habits.</div>` : ""}
-        <div class="err"></div><div class="btns">${s.source === "auto" ? "" : `<button class="btn danger" id="ddel">Remove this slip</button>`}<button class="btn quiet" id="dx">Close</button></div>`, (box) => {
+        ${s.source === "auto" ? `<div class="note">Counted automatically from your ${h && h.auto === "gym" ? "Workouts (a gym day in a week you were behind)" : `Nutrition log${s.note ? `: “${esc(s.note)}”` : ""}`}. If that wasn't a slip, take it off here: it stays off, and ${h && h.auto === "gym" ? "your workouts aren't touched" : "the food stays in Nutrition"}.</div>` : ""}
+        <div class="err"></div><div class="btns"><button class="btn danger" id="ddel">${s.source === "auto" ? "This wasn't a slip" : "Remove this slip"}</button><button class="btn quiet" id="dx">Close</button></div>`, (box) => {
         box.querySelector("#dx").onclick = closeSheet;
-        const del = box.querySelector("#ddel"); if (del) del.onclick = async () => { try { await dcall("delete", { id: s.id }); closeSheet(); dRefresh(); } catch (e) { sheetErr(e.message); } };
+        const del = box.querySelector("#ddel"); if (del) del.onclick = async () => { try { await dcall("delete", { id: s.id, dismiss: s.source === "auto" }); closeSheet(); dRefresh(); } catch (e) { sheetErr(e.message); } };
       });
     }
 
@@ -8649,13 +8703,13 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
         <div class="label" style="margin-top:14px">Logged this month</div>
         ${entries.length ? `<div class="card">${entries.map((x) => `<div class="row"><div class="grow"><div class="name">${new Date(x.day + "T12:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}${srcChip(x)}</div>
           <div class="meta">${x.source === "auto" ? "added automatically" : new Date(x.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${slipText(h, x) ? " · " + esc(slipText(h, x)) : ""}${x.note ? " · " + esc(x.note) : ""}</div></div>
-          ${x.source === "auto" ? "" : `<button class="btn sm quiet" data-rm="${x.id}">Remove</button>`}</div>`).join("")}</div>` : `<div class="empty">Nothing logged this month.</div>`}
+          <button class="btn sm quiet" data-rm="${x.id}" ${x.source === "auto" ? `data-auto="1"` : ""}>${x.source === "auto" ? "Not a slip" : "Remove"}</button></div>`).join("")}</div>` : `<div class="empty">Nothing logged this month.</div>`}
         <div class="err"></div><div class="btns"><button class="btn quiet" id="tsx">Close</button></div>`, (box) => {
         box.querySelector("#tsx").onclick = closeSheet;
         box.querySelector("#tsedit").onclick = () => { closeSheet(); setTimeout(() => habitSheet(h), 360); };
         box.querySelector("#tsprev").onclick = () => { closeSheet(); setTimeout(() => timeSheet(h, prev), 360); };
         box.querySelector("#tsnext").onclick = () => { closeSheet(); setTimeout(() => timeSheet(h, next), 360); };
-        box.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => { try { await dcall("delete", { id: b.dataset.rm }); await dRefresh(); closeSheet(); setTimeout(() => timeSheet(h, month), 360); } catch (e) { sheetErr(e.message); } }));
+        box.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => { try { await dcall("delete", { id: b.dataset.rm, dismiss: !!b.dataset.auto }); await dRefresh(); closeSheet(); setTimeout(() => timeSheet(h, month), 360); } catch (e) { sheetErr(e.message); } }));
         box.querySelectorAll("[data-day]").forEach((b) => (b.onclick = () => { const d = b.dataset.day, k = stateOf(d), win = good ? st.isDone(d) : DC.winOn(h, d, opts);
           const tgt = box.querySelector(".tsday") || Object.assign(document.createElement("div"), { className: "tsday card" });
           tgt.innerHTML = `<b>${new Date(d + "T12:00").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}</b><div class="meta">${k === "win" || k === "clean" ? "A win" : k === "loss" ? "A loss" : "Still open"}${use[d] ? " · logged " + amt(d) : ""}</div>
@@ -8717,7 +8771,9 @@ return { addDays, dayDiff, weekStart, defaultHabits, HABIT_COLOURS, JUNK_WORDS, 
       if (action === "phone") { D0.phone = { setUp: true, state: { open: null, last: { event: "close", app: "TikTok", at: new Date(Date.now() - 4 * 60000).toISOString() } } };
         return ok({ key: "demo0key0not0real", url: "https://example.supabase.co/functions/v1/jarvis/screen", state: D0.phone.state }); }
       if (action === "log") { const h = D0.habits.find((x) => x.id === p.habit); const s = { id: "s" + Date.now(), habit: h.id, day: p.day || today, at: new Date().toISOString(), amount: p.amount || 1, note: p.note || null, source: "tap" }; D0.slips.push(s); return ok({ slip: s }); }
-      if (action === "delete") { D0.slips = D0.slips.filter((s) => s.id !== p.id); return ok({ ok: true }); }
+      if (action === "delete") { const gone = D0.slips.find((s) => s.id === p.id); D0.slips = D0.slips.filter((s) => s.id !== p.id);
+        if (gone && p.dismiss && !D0.slips.some((s) => s.habit === gone.habit && s.day === gone.day)) D0.checks[gone.day] = [...new Set([...(D0.checks[gone.day] || []), gone.habit])];
+        return ok({ ok: true }); }
       if (action === "sheet") return ok({ month: p.month, slips: D0.slips.filter((x) => x.habit === p.habit && x.day.slice(0, 7) === p.month), checks: {} });
       if (action === "check") { const ids = new Set(D0.checks[p.day || today] || []); p.clean === false ? ids.delete(p.habit) : ids.add(p.habit); D0.checks[p.day || today] = [...ids]; return ok({ checks: D0.checks }); }
       if (action === "habits") { if (p.habits) D0.habits = p.habits.map((h) => ({ ...h, id: h.id || "h" + Date.now() })); if (p.gymDays !== undefined) { D0.gymDays = p.gymDays || [0, 2, 4]; D0.gymDaysSet = !!p.gymDays; } if (p.junkWords !== undefined) D0.junkWords = p.junkWords || DC.JUNK_WORDS; return ok({}); }
@@ -9101,7 +9157,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 06a2e67+changes \u00b7 built 2026-12-01 13:05";
+    const APP_VERSION = "phone 7840dce \u00b7 built 2026-12-02 00:41";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
