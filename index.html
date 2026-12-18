@@ -497,6 +497,11 @@
   #fitlive .lexh { display: flex; align-items: center; gap: 10px; padding: 10px 10px 6px 12px; }
   #fitlive .lexn { flex: 1; text-align: left; background: none; border: 0; color: var(--cyan); font: inherit; font-size: 18px; font-weight: 600; padding: 0; }
   #fitlive .lmore { width: 34px; height: 34px; background: none; border: 0; color: var(--ink2); font-size: 22px; }
+  #fitlive .lgoal { padding: 0 12px 8px; color: var(--ink2); font-size: 15px; line-height: 1.4; } #fitlive .lgoal b { display: block; color: var(--ink); font-weight: 600; } #fitlive .lgoal span { display: block; margin-top: 2px; }
+  #fitlive .lplan { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink2); font-size: 15px; line-height: 1.45; }
+  #fitlive .lplan summary { padding: 12px; color: var(--ink); cursor: pointer; } #fitlive .lplan > div { padding: 0 12px 12px; white-space: pre-line; }
+  #msheet .fplanb { background: none; border: 0; padding: 0; font: inherit; text-align: left; min-width: 0; cursor: pointer; } #msheet .fplanb .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #msheet .fplan { padding: 2px 0 12px; border-bottom: 1px solid var(--grid); }
   #fitlive .lrest { display: flex; align-items: center; gap: 10px; padding: 4px 12px 8px; color: var(--ink2); font-size: 15px; border-bottom: 1px solid var(--grid); }
   #fitlive .lrt { flex: 1; text-align: left; background: none; border: 0; color: var(--ink); font: inherit; font-size: 15px; padding: 4px 0; }
   #fitlive .lsw { position: relative; width: 44px; height: 24px; flex: none; }
@@ -6664,6 +6669,29 @@ function fmtSet(s, mode, unit) {
   return out.join(" · ") || "–";
 }
 
+// ---------------------------------------------------------------- a training plan inside a routine (2026-12-18)
+// A routine's item is { ex, sets } and may carry the plan's own words and numbers: reps ("8–10 each side"), rest
+// (seconds), t (seconds to hold, time-only exercises) and cue (how to do it). Nothing is copied into the workout:
+// the live screen looks them up in the routine it was started from.
+function planItem(i) {
+  const txt = (v, n) => String(v ?? "").trim().slice(0, n), int = (v, hi) => Math.min(hi, Math.max(0, Math.round(+v || 0)));
+  const out = { ex: txt(i?.ex, 80), sets: Math.min(20, Math.max(1, Math.round(+i?.sets || 3))) };
+  if (txt(i?.reps, 40)) out.reps = txt(i.reps, 40);
+  if (i?.rest !== undefined && i.rest !== null && i.rest !== "") out.rest = int(i.rest, 1800);
+  if (int(i?.t, 86400)) out.t = int(i.t, 86400);
+  if (txt(i?.cue, 400)) out.cue = txt(i.cue, 400);
+  return out;
+}
+function planOf(routines, w, ex) {
+  const r = w && w.routine_id ? (routines || []).find((x) => x.id === w.routine_id) : null;
+  return (r && (r.items || []).find((i) => i.ex === ex)) || null;
+}
+/** The empty sets an exercise starts with. A hold with a target starts with that time filled in. */
+function planSets(i, mode) {
+  const n = mode === "strength" || i.reps || i.t ? i.sets || 3 : 1;
+  return Array.from({ length: n }, () => ({ w: "", r: "", ...(mode === "duration" && i.t ? { t: i.t } : {}), done: false }));
+}
+
 // ---------------------------------------------------------------- import from Ben's previous gym app (CSV)
 // Columns: Date, Duration, Workout Name, Exercise Name, Set Order, Weight, Reps, Distance (km), Seconds, RPE, Notes.
 // One workout per Date. Ids are made from the file's own values, so importing the same file twice updates
@@ -6991,7 +7019,7 @@ function rankHistory(table, workouts, who) {
   return out;
 }
 
-return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recent, stats, clock, dur, KM_PER_MI, modeOf, setDone, fmtD, fmtSet, LIFTOFF_CUSTOM, stableUuid, parseCsv, parseLiftoff, musclesWorked, e1rmSeries, goalStatus, records, weekStart, streak, recentTotals, weightTrend, TIER_NAMES, TIER_FROM, MAIN_LIFTS, LIFT_NAMES, cellFor, pctOf, kgAt, tierOf, liftRank, overallRank, rankHistory };
+return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recent, stats, clock, dur, KM_PER_MI, modeOf, setDone, fmtD, fmtSet, planItem, planOf, planSets, LIFTOFF_CUSTOM, stableUuid, parseCsv, parseLiftoff, musclesWorked, e1rmSeries, goalStatus, records, weekStart, streak, recentTotals, weightTrend, TIER_NAMES, TIER_FROM, MAIN_LIFTS, LIFT_NAMES, cellFor, pctOf, kgAt, tierOf, liftRank, overallRank, rankHistory };
  })();
     // -------------------------------------------------------------- body map (2026-11-20, Ben; redrawn the same day)
     // Our own front + back figure (drawn here, not copied from any app): a smooth body outline and one curved
@@ -7373,7 +7401,7 @@ return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recen
       for (const r of rs) {
         const sets = r.items.reduce((a, i) => a + i.sets, 0);
         h += `<div class="card froutine"><div class="frh"><div><div class="name">${esc(r.name)}</div><div class="meta">${sets} sets</div></div><button class="linkish" data-redit="${r.id}">Edit</button></div>
-          ${r.items.slice(0, 3).map((i) => `<div class="frx">${icon(i.ex)}<div><div>${esc(exName(i.ex))}</div><div class="meta">${i.sets} sets</div></div></div>`).join("")}
+          ${r.items.slice(0, 3).map((i) => `<div class="frx">${icon(i.ex)}<div><div>${esc(exName(i.ex))}</div><div class="meta">${i.sets} set${i.sets === 1 ? "" : "s"}${i.reps ? ` × ${esc(i.reps)}` : ""}</div></div></div>`).join("")}
           <div class="frf"><span class="meta">${r.items.length > 3 ? `and ${r.items.length - 3} more…` : ""}</span><button class="btn fstart" data-rstart="${r.id}">START</button></div></div>`;
       }
       body.innerHTML = h;
@@ -7485,19 +7513,25 @@ return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recen
       });
     }
     function routineSheet(r) {
+      let open = -1;   // the exercise whose reps / rest / cue are being edited
       const draw = () => openSheet(`<h2>${r.id ? "Edit routine" : "New routine"}</h2>
         <label>Name</label><input id="rname" value="${esc(r.name)}" placeholder="Push heavy">
-        <label>Exercises</label><div class="card" style="margin:0">${r.items.length ? r.items.map((i, k) => `<div class="row"><div class="grow"><div class="name">${esc(exName(i.ex))}</div></div>
+        <label>Exercises</label><div class="card" style="margin:0">${r.items.length ? r.items.map((i, k) => `<div class="row"><button class="grow fplanb" data-plan="${k}"><div class="name">${esc(exName(i.ex))}</div><div class="meta">${esc([i.reps, i.rest ? "rest " + FC.clock(i.rest) : ""].filter(Boolean).join(" · ") || "+ reps, rest, cue")}</div></button>
           <div class="fstep"><button data-dn="${k}">−</button><span>${i.sets}</span><button data-up="${k}">+</button></div>
-          <button class="linkish" data-mv="${k}" ${k ? "" : "disabled"}>↑</button><button class="linkish fdel" data-rm="${k}">✕</button></div>`).join("") : `<div class="empty">No exercises yet.</div>`}</div>
+          <button class="linkish" data-mv="${k}" ${k ? "" : "disabled"}>↑</button><button class="linkish fdel" data-rm="${k}">✕</button></div>${open === k ? `<div class="fplan"><label>Reps or time to aim for</label><input id="pl_reps" value="${esc(i.reps || "")}" placeholder="8–10 each side">
+          <label>Rest, in seconds</label><input id="pl_rest" inputmode="numeric" value="${i.rest === undefined ? "" : i.rest}" placeholder="${esc(FD().settings.rest)}"><label>How to do it</label><textarea id="pl_cue" rows="3">${esc(i.cue || "")}</textarea></div>` : ""}`).join("") : `<div class="empty">No exercises yet.</div>`}</div>
         <div class="btns"><button class="btn quiet" id="radd">+ Add exercise</button></div>
+        <label>Warm-up and notes</label><textarea id="rnotes" rows="3" placeholder="Shown at the top of the workout">${esc(r.notes || "")}</textarea>
         <div class="btns"><button class="btn" id="rsave">Save</button>${r.id ? `<button class="btn danger" id="rdel">Delete</button>` : ""}<button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`,
       (box) => {
-        const keep = () => { r.name = box.querySelector("#rname").value; };
+        const keep = () => { r.name = box.querySelector("#rname").value; r.notes = box.querySelector("#rnotes").value;
+          const i = r.items[open], v = (q) => box.querySelector(q);
+          if (i && v("#pl_reps")) { i.reps = v("#pl_reps").value.trim(); i.cue = v("#pl_cue").value.trim(); const s = parseInt(v("#pl_rest").value, 10); if (isNaN(s)) delete i.rest; else i.rest = Math.max(0, s); } };
+        box.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = () => { keep(); open = open === +b.dataset.plan ? -1 : +b.dataset.plan; draw(); }));
         box.querySelectorAll("[data-dn]").forEach((b) => (b.onclick = () => { keep(); const i = r.items[+b.dataset.dn]; i.sets = Math.max(1, i.sets - 1); draw(); }));
         box.querySelectorAll("[data-up]").forEach((b) => (b.onclick = () => { keep(); const i = r.items[+b.dataset.up]; i.sets = Math.min(20, i.sets + 1); draw(); }));
-        box.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => { keep(); const k = +b.dataset.mv; [r.items[k - 1], r.items[k]] = [r.items[k], r.items[k - 1]]; draw(); }));
-        box.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { keep(); r.items.splice(+b.dataset.rm, 1); draw(); }));
+        box.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = () => { keep(); const k = +b.dataset.mv; [r.items[k - 1], r.items[k]] = [r.items[k], r.items[k - 1]]; open = -1; draw(); }));
+        box.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { keep(); r.items.splice(+b.dataset.rm, 1); open = -1; draw(); }));
         box.querySelector("#radd").onclick = () => { keep(); pickSheet("Add to " + (r.name || "routine"), (id) => { r.items.push({ ex: id, sets: 3 }); draw(); }, draw); };
         box.querySelector("#sx").onclick = closeSheet;
         box.querySelector("#rsave").onclick = async () => { keep();
@@ -7607,13 +7641,14 @@ return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recen
     function restFor(ex) { let m = {}; try { m = JSON.parse(localStorage.getItem("jarvis.fitRest") || "{}"); } catch {}
       return ex in m ? m[ex] : (FD() ? FD().settings.rest : 180); }
     function rememberRest(ex, s) { try { const m = JSON.parse(localStorage.getItem("jarvis.fitRest") || "{}"); m[ex] = s; localStorage.setItem("jarvis.fitRest", JSON.stringify(m)); } catch {} }
-    function newExercise(ex, n) { const str = modeOf(ex) === "strength";
-      return { ex, rest: str ? restFor(ex) : 0, sets: Array.from({ length: str ? n || 3 : 1 }, () => ({ w: "", r: "", done: false })) }; }
+    // i = a routine's item: its own rest and hold time (a training plan) win over the usual ones
+    function newExercise(ex, n, i) { const mode = modeOf(ex);
+      return { ex, rest: i && i.rest !== undefined ? i.rest : mode === "strength" ? restFor(ex) : 0, sets: FC.planSets(i || { sets: n }, mode) }; }
     function startWorkout(r) {
       if (W.live && !confirm(`"${W.live.name}" is still going. Finish it where it stands and start a new one?`)) return;
       if (W.live) { finishNow(false); }
       W.live = { id: uid(), name: r ? r.name : "Workout", routine_id: r ? r.id : null, started_at: new Date().toISOString(), ended_at: null, notes: "",
-        exercises: r ? r.items.map((i) => newExercise(i.ex, i.sets)) : [] };
+        exercises: r ? r.items.map((i) => newExercise(i.ex, i.sets, i)) : [] };
       changed(true); openLive();
     }
     function openLive() {
@@ -7632,15 +7667,20 @@ return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recen
         drawRest();
       }, 250);
     }
+    const planFor = (ex) => FC.planOf(FD() && FD().routines, W.live, ex);
+    const inSecs = (ex) => { const p = planFor(ex); return !!(p && p.t && p.t < 180 && modeOf(ex) === "duration"); };   // short holds are typed in seconds
     const prevOf = (ex) => FC.prevSets((FD() && FD().workouts) || [], ex, W.live.id);
     function drawLive() {
       const w = W.live, u = unit();
       if (!w) return;
       let h = `<div class="lhead"><button id="lmin" aria-label="Minimise">⌄</button><div id="lclock">${FC.clock(FC.stats(w).seconds)}</div><button id="lfin">Finish</button></div>
         <div class="lbody"><input id="lname" class="lname" value="${esc(w.name)}" aria-label="Workout name"><textarea id="lnotes" rows="1" placeholder="Workout notes…">${esc(w.notes)}</textarea>`;
+      const plan = w.routine_id && FD() ? FD().routines.find((r) => r.id === w.routine_id) : null;
+      if (plan && plan.notes) h += `<details class="lplan" ${W.planOpen ? "open" : ""}><summary>Warm-up and plan notes</summary><div>${esc(plan.notes)}</div></details>`;
       w.exercises.forEach((e, i) => {
-        const prev = prevOf(e.ex);
+        const prev = prevOf(e.ex), pl = planFor(e.ex);
         h += `<div class="lex"><div class="lexh">${icon(e.ex)}<button class="lexn" data-info="${i}">${esc(exName(e.ex))}</button><button class="lmore" data-exm="${i}" aria-label="More">⋮</button></div>
+          ${pl && (pl.reps || pl.cue) ? `<div class="lgoal">${pl.reps ? `<b>${pl.sets} × ${esc(pl.reps)}</b>` : ""}${pl.cue ? `<span>${esc(pl.cue)}</span>` : ""}</div>` : ""}
           <div class="lrest"><span>⏱ Rest</span><button class="lrt" data-rt="${i}">${e.rest ? FC.clock(e.rest) : "off"} ✎</button><label class="lsw"><input type="checkbox" data-ron="${i}" ${e.rest ? "checked" : ""}><i></i></label></div>
           ${setTable(e, i, prev)}
           <button class="laddset" data-add="${i}">+ Add set</button></div>`;
@@ -7654,15 +7694,16 @@ return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recen
     // The set table: weight x reps, or distance + minutes (cardio), or minutes only (duration).
     const mins = (sec) => (+sec > 0 ? String(Math.round((+sec / 60) * 100) / 100) : "");
     function setTable(e, i, prev) {
-      const u = unit(), mode = modeOf(e.ex), DU = u === "kg" ? "KM" : "MI";
-      const head = mode === "strength" ? `<th>${U()}</th><th>Reps</th>` : mode === "cardio" ? `<th>${DU}</th><th>Min</th>` : `<th></th><th>Min</th>`;
+      const u = unit(), mode = modeOf(e.ex), DU = u === "kg" ? "KM" : "MI", sec = inSecs(e.ex);
+      const tv = (t) => (sec ? (+t > 0 ? String(Math.round(+t)) : "") : mins(t));
+      const head = mode === "strength" ? `<th>${U()}</th><th>Reps</th>` : mode === "cardio" ? `<th>${DU}</th><th>Min</th>` : `<th></th><th>${sec ? "Sec" : "Min"}</th>`;
       return `<table class="lsets"><tr><th>Set</th><th>Prev</th>${head}<th></th></tr>` + e.sets.map((s, j) => { const p = prev[j];
         const prevTxt = p ? (mode === "strength" ? `${FC.fmtW(p.w, u)} × ${p.r}` : esc(FC.fmtSet(p, mode, u))) : "–";
         const cells = mode === "strength"
           ? `<td><input inputmode="decimal" data-w="${i}:${j}" value="${s.w === "" ? "" : esc(FC.fmtW(s.w, u))}" placeholder="${p ? esc(FC.fmtW(p.w, u)) : ""}"></td>
              <td><input inputmode="numeric" data-r="${i}:${j}" value="${esc(s.r)}" placeholder="${p ? p.r : ""}"></td>`
           : (mode === "cardio" ? `<td><input inputmode="decimal" data-d="${i}:${j}" value="${+s.d > 0 ? FC.fmtD(s.d, u) : ""}" placeholder="${p && p.d ? FC.fmtD(p.d, u) : ""}"></td>` : "<td></td>")
-            + `<td><input inputmode="decimal" data-tm="${i}:${j}" value="${mins(s.t)}" placeholder="${p ? mins(p.t) : ""}"></td>`;
+            + `<td><input inputmode="decimal" data-tm="${i}:${j}" value="${tv(s.t)}" placeholder="${p ? tv(p.t) : ""}"></td>`;
         return `<tr class="${s.done ? "done" : ""}"><td class="lno">${j + 1}</td><td class="lprev">${prevTxt}</td>${cells}
           <td><button class="ltick" data-t="${i}:${j}" aria-label="Done">✓</button></td></tr>`; }).join("") + `</table>`;
     }
@@ -7681,7 +7722,8 @@ return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recen
       live.querySelectorAll("[data-d]").forEach((inp) => (inp.oninput = () => { const [i, j] = at(inp.dataset.d); const v = parseFloat(inp.value.replace(",", "."));
         w.exercises[i].sets[j].d = isNaN(v) ? "" : (u === "kg" ? v / FC.KM_PER_MI : v); changed(); }));
       live.querySelectorAll("[data-tm]").forEach((inp) => (inp.oninput = () => { const [i, j] = at(inp.dataset.tm); const v = parseFloat(inp.value.replace(",", "."));
-        w.exercises[i].sets[j].t = isNaN(v) ? "" : Math.round(v * 60); changed(); }));
+        w.exercises[i].sets[j].t = isNaN(v) ? "" : Math.round(inSecs(w.exercises[i].ex) ? v : v * 60); changed(); }));
+      const pd = live.querySelector(".lplan"); if (pd) pd.ontoggle = () => { W.planOpen = pd.open; };
       live.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => {
         const [i, j] = at(b.dataset.t), e = w.exercises[i], s = e.sets[j], p = prevOf(e.ex)[j];
         const mode = modeOf(e.ex);
@@ -7857,10 +7899,13 @@ return { LB_PER_KG, e1rm, shown, toLbs, fmtW, prevSets, history, bestE1rm, recen
         const workouts = bench.map((b, k) => ({ id: uid(), name: "Push heavy", routine_id: null, started_at: day(3 + k * 7), ended_at: end(3 + k * 7, 62), notes: "",
           exercises: [{ ex: "Barbell_Bench_Press_-_Medium_Grip", rest: 180, sets: b.map(([w, r]) => ({ w, r, done: true })) },
             { ex: "Incline_Dumbbell_Press", rest: 120, sets: [[50, 10], [55, 8], [55, 7]].map(([w, r]) => ({ w, r, done: true })) }] }));
-        W.demo = { lib, data: { settings: { unit: "lb", rest: 180, age: null, sex: "male", bodyweight: 215, goals: [{ ex: "Barbell_Bench_Press_-_Medium_Grip", target: 225 }], week_target: 3 }, custom: [], workouts,
+        W.demo = { lib, data: { settings: { unit: "lb", rest: 180, age: null, sex: "male", bodyweight: 215, goals: [{ ex: "Barbell_Bench_Press_-_Medium_Grip", target: 225 }], week_target: 3 }, workouts,
+          custom: [{ id: "c-demo-plank", name: "Side Plank", equipment: "body only", primary_muscles: ["abdominals"], secondary_muscles: [], instructions: [], category: "duration", deleted: false }],
           bodyweight: [0, 6, 13, 20, 27].map((n, k) => ({ d: new Date(Date.now() - (27 - n) * 864e5).toISOString().slice(0, 10), lbs: 218 - k * 0.8 })),
           routines: [{ id: uid(), name: "Push heavy", position: 0, items: [{ ex: "Barbell_Bench_Press_-_Medium_Grip", sets: 4 }, { ex: "Incline_Dumbbell_Press", sets: 3 }, { ex: "Butterfly", sets: 3 }, { ex: "Triceps_Pushdown_-_Rope_Attachment", sets: 3 }] },
-            { id: uid(), name: "Legs heavy", position: 1, items: [{ ex: "Barbell_Squat", sets: 3 }, { ex: "Leg_Extensions", sets: 2 }, { ex: "Seated_Leg_Curl", sets: 3 }] }] } };
+            { id: uid(), name: "Legs heavy", position: 1, notes: "Warm-up (5 minutes)\n• 5 slow breaths\n• 10 glute bridges",
+              items: [{ ex: "Barbell_Squat", sets: 3, reps: "8–10", rest: 90, cue: "Exhale as you stand." }, { ex: "Leg_Extensions", sets: 2 }, { ex: "Seated_Leg_Curl", sets: 3 },
+                { ex: "c-demo-plank", sets: 3, reps: "20–30 sec each side", rest: 45, t: 20, cue: "Hips stacked, keep breathing." }] }] } };
       }
       const D = W.demo.data, ok = (x) => Promise.resolve(JSON.parse(JSON.stringify(x)));
       if (action === "data") return ok(D);
@@ -9170,7 +9215,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 7840dce+changes \u00b7 built 2026-12-02 12:18";
+    const APP_VERSION = "phone 48e5545+changes \u00b7 built 2026-12-18 10:00";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
