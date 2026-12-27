@@ -333,6 +333,9 @@ input[type="date"], input[type="time"] { color-scheme: dark; }
 textarea { resize: vertical; line-height: 1.5; }
 select option { background: var(--solid); }
 .fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pcrow { display: grid; grid-template-columns: minmax(0, 1fr) 40px 68px 40px; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.pcrow small { display: block; color: var(--ink3); font-size: 12.5px; }
+.pcrow .iconbtn { width: 40px; height: 40px; font-size: 20px; border: 1px solid var(--line); }
 .fgrid .full { grid-column: 1 / -1; }
 .check { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 550; color: var(--ink2); font-size: 13px; }
 .check input { appearance: none; width: 36px; height: 20px; border-radius: 99px; background: rgba(255,255,255,.14); position: relative; cursor: pointer; transition: background .2s; flex: none; margin: 0; }
@@ -2011,7 +2014,59 @@ function routeOrder(I, jobs, manual) {
 const minutesBetween = (a, b) => (a && b ? Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000)) : 0);
 function trackLength(points) { let m = 0; for (let i = 1; i < points.length; i++) m += metres(points[i - 1], points[i]); return m; }
 
-return { TABLES, COLUMNS, PERMISSIONS, PERM_KEYS, DEFAULT_ROLES, normalizeRoles, effectivePerms, empName, PAY_TYPES, payText, DEFAULT_TRAININGS, METHODS, HORIZON_DAYS, round2, usd, usdShort, localDay, addDays, addMonths, daysBetween, weekday, niceDate, uuid, nameOf, addressOf, lineTotal, linesTotal, taxOf, docTotal, defaultTax, estimateValue, uninvoicedVisits, monthlyLines, monthlyDue, jobTotal, serviceNames, freqText, FREQS, index, paidOf, balanceOf, jobDays, jobsBetween, timeMin, minText, lenText, timeText, dayLoad, moneyBetween, nextJob, lastJob, activePlan, servicesFor, nextOpenDay, dashboard, occurrences, regenPlan, topUp, freqFromGap, search, nextNumber, fixMojibake, htmlText, fromDump, LOST_REASONS, SOURCES, NUDGE_DAYS, STALE_DAYS, sourceOf, pipeline, followUps, winRate, sourceStats, AUTO_RULES, AUTO_DAYS, AUTO_FIELDS, AUTO_DEFAULT, normalizeAuto, fillTemplate, mobileOf, AUTO_LEADS, personAuto, autoFor, autoRoute, autoVars, canSendNow, autoCandidates, anyPersonOn, KNOCK, knockStats, areaFreshness, inPolygon, metres, ONWAY_DEFAULT, onWayText, routeOrder, minutesBetween, trackLength };
+// ------------------------------------------------------------------ per-pane price calculator (2026-12-27)
+// Rates start from Ben's own sheets ("Price sheet for tara", then the newer "Sales cheat sheet"): a price per pane by
+// size, French panes at a quarter of a pane, the inside at a share of the outside (panes only, never the extras), and
+// flat extras. Where the cheat sheet gives a range (tracks $4-8, wells $15-25) the middle is used; bad hard water
+// "counts as 2 panes" = one more standard pane. Changed in CRM Settings (settings.pricing); 0 is a real price.
+const PANES = [["xl", "Very large", 9], ["std", "Standard", 7], ["small", "Small", 5], ["tiny", "Tiny", 3], ["french", "French (each square)", 1.75]];
+const PANE_EXTRAS = [   // key, label, price, unit, the preset it is billed as
+  ["ladder", "Panes needing a ladder", 2, "per pane", "Ladder Work"],
+  ["hard", "Panes with bad hard water", 7, "per pane", "Hard Water Removal"],
+  ["screens", "Screens", 3, "per screen", "Screen Cleaning"],
+  ["tracks", "Tracks (deep clean)", 6, "per window", "Window Tracks"],
+  ["wells", "Window wells to clear", 20, "each", "Window Well Cleanout"],
+];
+const PANE_WHERE = [["both", "Inside + outside", "Window Cleaning Interior and Exterior"], ["out", "Outside only", "Exterior Window Cleaning"], ["in", "Inside only", "Interior Window Cleaning"]];
+/** Saved rates over the defaults: {xl, std, ..., wells, inside (% of the outside), min (smallest job, 0 = none)}. */
+function pricingOf(saved) {
+  const s = saved && typeof saved === "object" ? saved : {}, out = {};
+  for (const [k, , d] of [...PANES, ...PANE_EXTRAS, ["inside", "", 70], ["min", "", 0]]) {
+    const v = s[k] === "" || s[k] == null ? NaN : +s[k];
+    out[k] = Number.isFinite(v) && v >= 0 ? Math.min(10000, round2(v)) : d;
+  }
+  return out;
+}
+/** Counts -> estimate lines. `calc` {where, n: {xl: 5, ...}} is kept on the first line so the calculator can be reopened.
+ *  one = everything on a single line (an "options" estimate, where each line is a choice). */
+function paneQuote(calc, pricing, services = [], one = false) {
+  const r = pricingOf(pricing), n = {}, lines = [];
+  for (const [k] of [...PANES, ...PANE_EXTRAS]) n[k] = Math.max(0, Math.min(9999, Math.floor(+((calc && calc.n) || {})[k] || 0)));
+  const where = PANE_WHERE.find((w) => w[0] === (calc && calc.where)) || PANE_WHERE[0];
+  const panes = PANES.reduce((s, [k]) => s + n[k], 0), outside = PANES.reduce((s, [k]) => s + n[k] * r[k], 0);
+  const add = (name, qty, unit, total, note = "") => {
+    const p = services.find((s) => !s.archived && String(s.name || "").trim().toLowerCase() === name.toLowerCase());
+    total = round2(total);
+    lines.push({ service: p ? p.name : name, description: [p && p.description, note].filter(Boolean).join("\n\n"), rate: round2(total / qty), qty, unit, total });
+  };
+  if (panes) {
+    const share = { both: 1 + r.inside / 100, out: 1, in: r.inside / 100 }[where[0]];
+    add(where[2], panes, "per pane", outside * share, "Panes: " + PANES.filter(([k]) => n[k]).map(([k, label]) => `${n[k]} ${label.toLowerCase()}`).join(", "));
+  }
+  for (const [k, , , unit, name] of PANE_EXTRAS) if (n[k]) add(name, n[k], unit, n[k] * r[k]);
+  const work = linesTotal(lines), short = lines.length && work < r.min ? round2(r.min - work) : 0;
+  if (short) add("Minimum Visit", 1, "", short, "Brings the visit up to our minimum.");
+  let out = lines;
+  if (one && lines.length) {
+    const total = linesTotal(lines);
+    out = [{ ...lines[0], service: panes ? where[1] : lines[0].service, qty: 1, unit: "", rate: total, total,
+      description: [lines[0].description, lines.length > 1 ? "Also included: " + lines.slice(1).filter((l) => l.service !== "Minimum Visit").map((l) => `${l.service} (${l.qty})`).join(", ") : ""].filter((t) => t && t !== "Also included: ").join("\n") }];
+  }
+  if (out.length) { out.forEach((l) => { l.calc = true; }); out[0].calc = { where: where[0], n: Object.fromEntries(Object.entries(n).filter(([, v]) => v)) }; }
+  return { lines: out, total: linesTotal(out), panes, min: !!short };
+}
+
+return { TABLES, COLUMNS, PERMISSIONS, PERM_KEYS, DEFAULT_ROLES, normalizeRoles, effectivePerms, empName, PAY_TYPES, payText, DEFAULT_TRAININGS, METHODS, HORIZON_DAYS, round2, usd, usdShort, localDay, addDays, addMonths, daysBetween, weekday, niceDate, uuid, nameOf, addressOf, lineTotal, linesTotal, taxOf, docTotal, defaultTax, estimateValue, uninvoicedVisits, monthlyLines, monthlyDue, jobTotal, serviceNames, freqText, FREQS, index, paidOf, balanceOf, jobDays, jobsBetween, timeMin, minText, lenText, timeText, dayLoad, moneyBetween, nextJob, lastJob, activePlan, servicesFor, nextOpenDay, dashboard, occurrences, regenPlan, topUp, freqFromGap, search, nextNumber, fixMojibake, htmlText, fromDump, LOST_REASONS, SOURCES, NUDGE_DAYS, STALE_DAYS, sourceOf, pipeline, followUps, winRate, sourceStats, AUTO_RULES, AUTO_DAYS, AUTO_FIELDS, AUTO_DEFAULT, normalizeAuto, fillTemplate, mobileOf, AUTO_LEADS, personAuto, autoFor, autoRoute, autoVars, canSendNow, autoCandidates, anyPersonOn, KNOCK, knockStats, areaFreshness, inPolygon, metres, ONWAY_DEFAULT, onWayText, routeOrder, minutesBetween, trackLength, PANES, PANE_EXTRAS, PANE_WHERE, pricingOf, paneQuote };
  })();
 const TCF = (() => { // The Customer Factor (Ben's CRM) inside Jarvis (2026-11-19). Ben exports a full backup from The
 // Customer Factor (a MySQL dump, .sql) about once a month and uploads it on the Customers screen.
@@ -2736,6 +2791,7 @@ const P = {
   star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
   up: "M12 19V5M6 11l6-6 6 6", down: "M12 5v14M6 13l6 6 6-6", chev: "M6 9l6 6 6-6",
   bank: "M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18",
+  calc: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   upload: "M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
   sync: "M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4",
@@ -3979,7 +4035,41 @@ function linesEditor(host, lines, onChange, minRows = 4) {
 }
 const cleanLines = (lines) => lines.filter((l) => String(l.service || "").trim() || String(l.description || "").trim() || +l.rate)
   .map((l) => { const o = { service: String(l.service || "").trim(), description: String(l.description || "").trim(), rate: +l.rate || 0, qty: l.qty === "" || l.qty == null ? 1 : +l.qty || 0 };
-    if (l.unit) o.unit = l.unit; o.total = l.total != null && l.total !== "" ? +l.total : X.round2(o.rate * o.qty); if (l.to) o.to = l.to; return o; });
+    if (l.unit) o.unit = l.unit; if (l.calc) o.calc = l.calc; o.total = l.total != null && l.total !== "" ? +l.total : X.round2(o.rate * o.qty); if (l.to) o.to = l.to; return o; });
+
+// Per-pane price calculator (estimates): count the panes, see the price, put it on the estimate. Opening it again
+// starts from the counts last used and replaces the lines it made. On an "options" estimate each use adds one option.
+function paneSheet(lines, options, done) {
+  const last = lines.find((l) => l.calc && l.calc.n);
+  const st = { where: last ? last.calc.where : "both", n: { ...(last ? last.calc.n : {}) } };
+  const r = X.pricingOf(D.settings.pricing);
+  const row = ([k, label, , unit]) => `<div class="pcrow"><span><b>${esc(label)}</b><small>${money(r[k])} ${unit || (k === "french" ? "per square" : "per pane")}</small></span>
+    <button type="button" class="iconbtn" data-step="${k}|-1" aria-label="One less: ${esc(label)}">−</button><input class="inp num" data-n="${k}" value="${st.n[k] || ""}" inputmode="numeric" placeholder="0" aria-label="${esc(label)}">
+    <button type="button" class="iconbtn" data-step="${k}|1" aria-label="One more: ${esc(label)}">+</button></div>`;
+  openSheet("Price calculator", `<div class="seg" id="pcw">${X.PANE_WHERE.map(([k, label]) => `<button type="button" data-w="${k}">${label}</button>`).join("")}</div>
+    <div><div class="lbl">Panes</div>${X.PANES.map(row).join("")}</div><div><div class="lbl">Extras</div>${X.PANE_EXTRAS.map(row).join("")}</div>
+    <div class="card" id="pcsum" aria-live="polite"></div>
+    <div class="sheetfoot">${can("edit_settings") ? `<button class="btn" id="pcset">Change prices</button>` : ""}<div class="spacer"></div><button class="btn primary" id="pcadd"></button></div>`, (b) => {
+    const quote = () => X.paneQuote(st, D.settings.pricing, D.services, options);
+    const draw = () => {
+      for (const x of $$("[data-w]", b)) { x.classList.toggle("on", x.dataset.w === st.where); x.setAttribute("aria-pressed", x.dataset.w === st.where); }
+      const q = quote(), all = X.paneQuote(st, D.settings.pricing, D.services).lines;
+      $("#pcsum", b).innerHTML = q.lines.length ? all.map((l) => `<div class="row small"><span class="muted">${esc(l.service)}${l.qty > 1 ? " × " + l.qty : ""}</span><div class="spacer"></div><span>${money(l.total)}</span></div>`).join("") +
+        `<div class="row" style="margin-top:8px"><b>Total${q.panes ? ` · ${q.panes} pane${q.panes === 1 ? "" : "s"}` : ""}</b><div class="spacer"></div><b style="font-size:22px">${money(q.total)}</b></div>` : `<span class="muted">Count the panes to see the price.</span>`;
+      $("#pcadd", b).disabled = !q.lines.length;   // the total is on the button: the list above can be scrolled away on a phone
+      $("#pcadd", b).textContent = options ? `Add ${money(q.total)} option` : `${last ? "Update to" : "Use"} ${money(q.total)}`;
+    };
+    b.oninput = (e) => { const i = e.target.closest("[data-n]"); if (!i) return; i.value = i.value.replace(/\D/g, "").slice(0, 4); st.n[i.dataset.n] = +i.value || 0; draw(); };
+    b.onclick = (e) => {
+      const w = e.target.closest("[data-w]"), s = e.target.closest("[data-step]");
+      if (w) { st.where = w.dataset.w; draw(); }
+      if (s) { const [k, d] = s.dataset.step.split("|"); st.n[k] = Math.max(0, Math.min(9999, (+st.n[k] || 0) + +d)); $(`[data-n="${k}"]`, b).value = st.n[k] || ""; draw(); }
+    };
+    if ($("#pcset", b)) $("#pcset", b).onclick = () => { if (dirty && dirty()) return toast("Save the estimate first, then change prices in Settings.", true); leaveSheet("settings"); };
+    $("#pcadd", b).onclick = () => { const q = quote(); b.oninput = b.onclick = null; done(q.lines); closeSheet(); toast(`${money(q.total)} ${options ? "added as an option" : "on the estimate"}.`); };
+    draw();
+  }, () => { const b = $("#sheetBody"); b.oninput = b.onclick = null; });
+}
 
 // customer picker (estimates, invoices, jobs): pick someone, or type a new one in
 function personPicker(host, state, onChange, kind = "prospect") {
@@ -4061,7 +4151,7 @@ function viewEstimate(v, r) {
   setTitle(isNew ? "New estimate" : `Estimate #${e.number}`);
   v.innerHTML = `<div class="wrap twocol"><div class="stack">
       <div class="card"><h3>For</h3><div id="who"></div></div>
-      <div class="card"><h3>Services <span class="right"><label class="check"><input type="checkbox" id="opt" ${e.options ? "checked" : ""}>Options (they pick one)</label></span></h3><div id="lines"></div></div>
+      <div class="card"><h3>Services <span class="right"><label class="check"><input type="checkbox" id="opt" ${e.options ? "checked" : ""}>Options (they pick one)</label></span></h3>${HIDE_PRICES ? "" : `<button type="button" class="btn" id="calc" style="margin-bottom:12px">${ic("calc")}Price calculator</button>`}<div id="lines"></div></div>
       <div class="card"><h3>Notes on the estimate</h3><textarea class="inp" id="notes" rows="3" placeholder="Anything else the customer should know">${esc(e.notes || "")}</textarea></div>
       ${isNew ? "" : `<div class="card"><h3>${ic("camera")}Photos <span class="right small muted">ones marked PDF go on the estimate</span></h3><div id="ephotos"></div></div>`}
     </div>
@@ -4081,7 +4171,11 @@ function viewEstimate(v, r) {
     </div></div></div>`;
   const onChange = () => { changed = true; sum(); };
   const picker = personPicker($("#who", v), state, onChange, "prospect");
-  linesEditor($("#lines", v), e.lines, onChange);
+  const linesEd = linesEditor($("#lines", v), e.lines, onChange);
+  if ($("#calc", v)) $("#calc", v).onclick = () => { const options = $("#opt", v).checked;
+    paneSheet(e.lines, options, (made) => {   // his own lines stay; the calculator's earlier ones are replaced
+      e.lines.splice(0, e.lines.length, ...(options ? cleanLines(e.lines) : cleanLines(e.lines).filter((l) => !l.calc)), ...made);
+      linesEd.redraw(); onChange(); }); };
   const sum = () => {
     const rate = +$("#tax", v).value || 0;
     const val = X.estimateValue({ ...e, options: $("#opt", v).checked, lines: cleanLines(e.lines), tax_rate: rate });
@@ -4560,6 +4654,10 @@ function viewSettings(v) {
       <div class="fgrid"><label class="f">Rate %<input id="taxRate" inputmode="decimal" value="${esc((D.settings.tax || {}).rate ?? "")}" placeholder="e.g. 7.25"></label>
         <label class="check" style="align-self:end"><input type="checkbox" id="taxOn" ${(D.settings.tax || {}).on ? "checked" : ""}>Add it to new estimates and invoices</label></div>
       <div class="row end" style="margin-top:12px"><button class="btn primary" id="saveTax">Save</button></div></div>
+    <div class="card" id="priceCard"><h3>${ic("calc")}Price calculator</h3><p class="muted" style="margin-top:0">The prices behind "Price calculator" on an estimate. Changing them doesn't touch estimates you've already made.</p>
+      <div class="fgrid">${[...X.PANES.map(([k, l]) => [k, l + " pane, outside $"]), ...X.PANE_EXTRAS.map(([k, l, , u]) => [k, `${l} $ (${u})`]), ["inside", "Inside, as % of the outside"], ["min", "Smallest job $ (0 = none)"]].map(([k, l]) =>
+        `<label class="f">${esc(l.replace("(each square) pane", "pane, each square"))}<input data-rate="${k}" inputmode="decimal" value="${X.pricingOf(D.settings.pricing)[k]}"></label>`).join("")}</div>
+      <div class="row end" style="margin-top:12px"><button class="btn primary" id="savePricing">Save</button></div></div>
     ${ME.owner ? payCard() : ""}
     <div class="card"><h3>${ic("globe")}Website quote form</h3><p class="muted" style="margin-top:0">A "request a free quote" form. Each request lands in your Pipeline as a new lead with a follow-up for today, and you get a notification.</p>
       <label class="f">The form on its own (share it, or link a button to it)<input class="inp" readonly value="${esc(BOOK_URL)}"></label>
@@ -4596,6 +4694,13 @@ function viewSettings(v) {
   });
   $("#saveTax", v).onclick = (e) => busy(e.currentTarget, async () => {
     const { settings } = await api("settings", { settings: { tax: { on: $("#taxOn", v).checked, rate: +$("#taxRate", v).value || 0 } } });
+    D.settings = { ...D.settings, ...settings }; toast("Saved.");
+  });
+  $("#savePricing", v).onclick = (e) => busy(e.currentTarget, async () => {
+    const pricing = {};
+    for (const i of $$("[data-rate]", v)) { const t = i.value.replace(/[$,%\s]/g, ""); if (t === "" || !(+t >= 0)) { i.focus(); throw new Error("Each price has to be a number, 0 or more."); } pricing[i.dataset.rate] = +t; }
+    const { settings } = await api("settings", { settings: { pricing } });
+    if (!settings.pricing) throw new Error("Cloud Jarvis needs its update before prices can be saved.");
     D.settings = { ...D.settings, ...settings }; toast("Saved.");
   });
   $("#saveBiz", v).onclick = (e) => busy(e.currentTarget, async () => {
