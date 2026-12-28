@@ -1,9 +1,9 @@
 {
- "code": 3,
- "name": "1.2",
+ "code": 4,
+ "name": "1.3",
  "apk": "jarvis.apk",
- "sha256": "cfdcf34915e62eeacfd063511be4ff744319f79a6fc4b8392ce86b65ac7fcdeb",
- "size": 832561,
- "notes": "Answer a check-in right on its notification: quick-answer buttons and a typed reply, logged without opening the app.",
+ "sha256": "ea8ba425b65f21bd9178911390329dd1de51c8ef85644fd4998fee3924ca97c1",
+ "size": 865334,
+ "notes": "Jarvis can read your new texts with every computer off. Turn it on in Settings, Read my texts.",
  "check_hours": 6
 }

@@ -2088,6 +2088,7 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   #unpaired.on { display: flex; }
   #unpaired .box { width: min(340px, 88vw); padding: 24px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
   #unpaired h2 { margin: 0 0 10px; font-family: "Orbitron", sans-serif; letter-spacing: 0.3em; font-size: 15px; color: var(--cyan); }
+  #pairForm button { flex: none; height: 44px; padding: 0 18px; } #pairForm { display: flex; align-items: center; gap: 8px; margin-top: 14px; } #pairCode { flex: 1; min-width: 0; font-size: 18px; letter-spacing: 0.12em; text-align: center; padding: 10px; }
   #unpaired p { margin: 8px 0; font-size: 17px; } #unpaired p.small { font-size: 14px; color: var(--muted); }
   #signin .err { color: var(--red); font-size: 14px; min-height: 18px; text-align: center; }
 </style>
@@ -2122,6 +2123,7 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   <div class="dsect">This phone</div>
   <a href="#" id="auto" class="ditem"><span>Listen on open<small>Start listening when the app opens</small></span><em id="autoState">On</em></a>
   <a href="#" id="bell" class="ditem"><span>Alerts<small id="bellSub">Timers and reminders on this phone</small></span><em id="bellState">Off</em></a>
+  <a href="#" id="ntexts" class="ditem" hidden><span>Read my texts<small id="ntextsSub">Lets Jarvis read new texts with your computers off</small></span><em id="ntextsState">Off</em></a>
   <a href="#" id="napp" class="ditem" hidden><span>Jarvis app<small id="nappSub">Tap to look for an update</small></span><em id="nappState"></em></a>
   <a href="#" id="nmove" class="ditem" hidden><span>Open in the new Jarvis app<small>Carries this phone's pairing over, so there's no code to scan</small></span><em></em></a>
   <a href="#" id="signout" class="ditem"><span>Sign out</span><em></em></a>
@@ -2150,7 +2152,9 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
 <div id="unpaired"><div class="box">
   <h2>J.A.R.V.I.S.</h2>
   <p>This phone isn't paired with Jarvis.</p>
-  <p class="small" id="unpairedHow">Ask Jarvis on the laptop for a pairing code, then scan it with this phone's camera.</p>
+  <p class="small" id="unpairedHow">On a device that has Jarvis: the menu, the cog, Devices, Pair a phone. Then type the code here.</p>
+  <form id="pairForm"><input id="pairCode" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="Pairing code" aria-label="Pairing code"><button class="small" type="submit">Pair</button></form>
+  <p class="small err" id="pairErr"></p>
 </div></div>
 <div id="signin"><form id="sf">
   <h2>J.A.R.V.I.S.</h2>
@@ -2179,6 +2183,17 @@ body .msg.jarvis.mem { background: linear-gradient(160deg, rgba(var(--who),0.18)
   }
   const sb = supabase.createClient(SUPABASE_URL, PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
   const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Denver";
+
+  document.getElementById("pairForm").onsubmit = async (e) => {   // a code from a device that is already paired
+    e.preventDefault();
+    const err = document.getElementById("pairErr"), btn = e.target.querySelector("button"); err.textContent = ""; btn.disabled = true;
+    try {
+      const r = await fetch(FN + "/pair/claim", { method: "POST", headers: { "content-type": "application/json", apikey: PUBLISHABLE_KEY }, body: JSON.stringify({ code: document.getElementById("pairCode").value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!j.token) throw new Error(j.error || "Jarvis couldn't be reached.");
+      store.set(j.token); location.reload();
+    } catch (x) { err.textContent = x.message; btn.disabled = false; }
+  };
 
   const S = { state: "idle", level: 0, levelTarget: 0 };
   const LABEL = { idle: ["STANDBY", "Tap the button to talk"], listening: ["LISTENING", "Go ahead, sir · tap to send"],
@@ -2657,6 +2672,7 @@ const KINDS = { phone: "Phone", pc: "Computer" };
 
 // What a device can do. A device's own list is in its `devices` row (a PC reports its own at start).
 const CAPS = {
+  careful: "Waits for his yes after reading other people's words",   // its Jarvis has gate_calc.py (tools_r.ts won't hand it a change without)
   voice: "Talks and listens", screen: "Shows screens", push: "Gets notifications", calls: "Makes phone calls", sms: "Sends texts itself",
   texts: "Reads and sends texts (Messages pairing)", apps: "Opens apps", browser: "Drives Chrome", files: "Reads local files",
   music: "Plays music", camera: "Camera", location: "Knows where it is",
@@ -2902,7 +2918,7 @@ const MODULES = [
   { id: "contacts", name: "Contacts", side: "both", focus: "social", kinds: ["phone", "pc"], menu: [], tools: ["contacts_find"], today: [] },
   { id: "tasks", name: "To-do list", side: "both", kinds: ["phone", "pc"], menu: [], tools: ["tasks_list", "tasks_add", "tasks_complete"], today: ["todos"] },
   { id: "music", name: "Music", side: "personal", kinds: ["phone", "pc"], menu: [], tools: ["spotify_play", "spotify_control", "spotify"], today: [] },
-  { id: "texts", name: "Text messages", side: "both", focus: "comms", kinds: ["phone", "pc"], menu: [], tools: ["text_send", "texts_recent", "texts_read", "texts_send"], today: [] },
+  { id: "texts", name: "Text messages", side: "both", focus: "comms", kinds: ["phone", "pc"], menu: [], tools: ["text_send", "texts_recent", "texts_read", "texts_send", "texts_read_phone"], today: [] },
   { id: "number", name: "Jarvis's own number", side: "both", focus: "comms", kinds: ["phone", "pc"], menu: [], tools: [], today: [] },   // tools_phone.ts
   { id: "briefing", name: "Briefings & alerts", side: "both", kinds: ["phone", "pc"], menu: [], tools: ["morning_briefing", "evening_recap", "heads_up"], today: [] },
   { id: "pc", name: "PC control", side: "both", kinds: ["phone", "pc"], menu: [],
@@ -2961,6 +2977,8 @@ const SETTINGS = {
   "talk.pause_seconds": { type: "choice", def: "1.3", options: [["1", "1 second"], ["1.3", "1.3 seconds"], ["2", "2 seconds"], ["3", "3 seconds"], ["4", "4 seconds"]],
     scope: "device", kinds: ["phone"], page: "system", group: "Talking",
     label: "Send after a pause of", help: "In Conversation, Jarvis takes a pause this long as the end of what you're saying. Hold Talk down instead and he waits until you let go, however long you pause." },
+  "texts.keep_days": { type: "number", def: 7, min: 1, max: 30, scope: "global", page: "system", group: "History",
+    label: "Keep texts from your phone for", help: "Only when \"Read my texts\" is on in the Android app. After this they are deleted from Jarvis; your phone keeps its own.", unit: "days" },
   "events.keep_days": { type: "number", def: 30, min: 3, max: 365, scope: "global", page: "system", group: "History",
     label: "Keep the event log for", help: "Days of \"what happened\" history kept for automations.", unit: "days" },
   // kinds: only shown on (and meant for) these kinds of device. native: only inside the Android app.
@@ -3571,12 +3589,42 @@ return { KINDS, CAPS, DEFAULT_DEVICES, SIDES, FOCUSES, TEAM_DIALS, TEAM, memberO
   if (NATIVE) {
     const row = $("napp"); row.hidden = false;
     // no code to scan in here: a scanned code opens Chrome, not this app. The pairing comes from the old app's row.
-    $("unpairedHow").innerHTML = "No code needed. Open your <b>old Jarvis app</b>, then the menu, the cog, and tap <b>Open in the new Jarvis app</b>. If that row is missing, close the old app and open it again.";
+    $("unpairedHow").innerHTML = "On a device that has Jarvis: the menu, the cog, <b>Devices</b>, <b>Pair a phone</b>. Then type the code here. Moving over from the old Jarvis app on this phone? There: the menu, the cog, <b>Open in the new Jarvis app</b>.";
     $("nappSub").textContent = `Version ${NATIVE.info.version || "?"} · tap to look for an update`;
     row.onclick = (e) => { e.preventDefault(); $("nappState").textContent = "Checking…"; NATIVE.checkUpdate(); };
+    // Read my texts: his tap -> Android's own switch -> a key from the cloud that can only add texts -> the app starts.
+    // Off again: the cloud deletes the key and every text it was given.
+    const TK = "jarvis.texts", tRow = $("ntexts"), tPost = (on) => call("/texts-phone", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on }) }).then((r) => r.json());
+    let tNow = {}, tBusy = false;
+    const tWant = (v) => { try { if (v === undefined) return localStorage.getItem(TK) === "on"; v ? localStorage.setItem(TK, "on") : localStorage.removeItem(TK); } catch {} return !!v; };
+    async function textsState(d) {
+      tNow = d;
+      if (d.on) tWant(false);   // it runs: nothing left to finish
+      if (tWant() && d.allowed && !d.on && !tBusy) {
+        tBusy = true;
+        try { const r = await tPost(true); if (!r.key) throw new Error(r.error || "no key"); NATIVE.texts({ key: r.key }); info("Done. I can read new texts from now on, with your computers off."); }
+        catch (e) { info("Couldn't switch it on: " + e.message); }
+        tWant(false); tBusy = false; return; }
+      $("ntextsState").textContent = d.on ? "On" : "Off"; tRow.classList.toggle("on", !!d.on);
+      $("ntextsSub").textContent = d.on ? "New texts only \u00b7 tap to stop and delete them from Jarvis" : "Lets Jarvis read new texts with your computers off";
+    }
+    if (NATIVE.texts) {
+      tRow.hidden = false;
+      tRow.onclick = async (e) => { e.preventDefault();
+        if (tBusy) return;
+        if (tNow.on) { tBusy = true;
+          try { const r = await tPost(false); if (r.on !== false) throw new Error(r.error || "no answer"); NATIVE.texts({ key: "" }); info("Stopped. The texts I had are deleted; your phone keeps its own."); }
+          catch (err) { info("Couldn't switch it off: " + err.message); }
+          tBusy = false; return; }
+        tWant(true);
+        if (!tNow.allowed) info("Switch on Jarvis on the next page, then come back. If it's greyed out: phone Settings, Apps, Jarvis, the three dots, Allow restricted settings, then try again.");
+        NATIVE.texts({ ask: true }); };
+      NATIVE.texts();
+    }
     window.addEventListener("jarvis:native", (e) => { const d = e.detail || {};
       if (d.type === "update") $("nappState").textContent = d.state === "current" ? "Up to date" : d.state === "available" ? `${d.version} ready` : "Couldn't check";
       else if (d.type === "alerts") nativeAlertState(d);
+      else if (d.type === "texts") textsState(d);
       else if (d.type === "alarm" || d.type === "open") alertMessage(d); });
     const passSettings = () => { const g = window.jarvisCore.get; NATIVE.settings({ update_check: g("app.update_check") !== false,
       ring: g("alerts.ring") !== false, ring_minutes: Number(g("alerts.ring_minutes")) || 2, snooze_minutes: Number(g("alerts.snooze_minutes")) || 5 }); };
@@ -5899,10 +5947,15 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
       const D = SY.demo = SY.demo || { global: {}, own: {}, devices: [
         { id: "phone", name: "Phone", kind: "phone", caps: ["voice", "screen", "push"], last_seen: iso(0), online: true, settings: {} },
         { id: "laptop", name: "Laptop", kind: "pc", caps: ["voice", "screen", "texts"], last_seen: iso(0.1), online: true, settings: {} },
-        { id: "desktop", name: "Desktop", kind: "pc", caps: ["voice", "screen"], last_seen: null, online: false, settings: {} }],
+        { id: "desktop", name: "Desktop", kind: "pc", caps: ["voice", "screen"], last_seen: null, online: false, settings: {} },
+        { id: "old-phone", name: "Old phone", kind: "phone", caps: ["voice"], last_seen: iso(90000), online: true, paired: true, settings: {} }],
         events: [{ id: 3, at: iso(4), type: "workout.finished", device: null, data: { name: "Push heavy" } }, { id: 2, at: iso(65), type: "timer.fired", device: null, data: { label: "pasta" } },
           { id: 1, at: iso(190), type: "device.started", device: "laptop", data: {} }] };
       if (route === "events") return Promise.resolve({ events: D.events });
+      if (route === "pair") return Promise.resolve({ code: "DEMO 2345", minutes: 10 });
+      if (route === "signins") return Promise.resolve({ google: "ok", spotify: "again" });
+      if (route === "connect") return Promise.resolve({ url: "about:blank" });
+      if (route === "connected" || route === "unpair") return Promise.resolve({ ok: true });
       if (route === "device") { const d = D.devices.find((x) => x.id === p.id); if (p.name) d.name = p.name; }
       if (route === "setting") { const t = p.scope === "device" ? D.own : D.global; if (p.reset) delete t[p.key]; else t[p.key] = CORE.cleanSetting(p.key, p.value); }
       const r = CORE.resolveSettings(D.global, D.own);
@@ -5918,6 +5971,7 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
       M.data = { system: true }; M.error = ""; render();
       try { SY.boot = await sycall("boot"); SY.events = (await sycall("events", { limit: 8 })).events; } catch (e) { M.error = e.message; }
       if (M.book === "system") render();
+      try { SY.signins = await sycall("signins"); if (M.book === "system" && !sheet.classList.contains("on")) renderSystem(); } catch { /* the rest of the page stands without it */ }
     }
 
     // ---- the settings pattern
@@ -5960,19 +6014,55 @@ return { PAYMENT_FORMS, parseDump, dateOf, compact, problem, nameOf, people, fin
       body.innerHTML = `<div class="note" style="margin-top:0">Every device Jarvis runs on. Changes save as you make them.</div>
         <div class="card"><div class="label">Your devices</div>${b.devices.map((d) => `<div class="sprow"><span class="sydot ${d.id === b.device.id || d.online ? "on" : ""}"></span>
           <div class="grow"><b>${esc(d.name)}</b><div class="meta">${d.kind === "phone" ? "Phone" : "Computer"} · ${esc(state(d))}</div></div>
-          <button class="btn quiet sybtn" data-ren="${esc(d.id)}">Rename</button></div>`).join("")}</div>
+          <button class="btn quiet sybtn" data-ren="${esc(d.id)}">${d.paired && d.id !== b.device.id ? "Change" : "Rename"}</button></div>`).join("")}
+          <div class="btns"><button class="btn" id="sypair">Pair a phone</button></div></div>
+        ${SY.signins ? `<div class="card"><div class="label">Sign-ins</div>${[["google", "Google", "Calendar, email, Drive, to-dos, alerts"], ["spotify", "Spotify", "Music"]].map(([id, n, what]) => { const st = SY.signins[id];
+          return `<div class="sprow"><span class="sydot ${st === "ok" ? "on" : ""}"></span><div class="grow"><b>${n}</b><div class="meta">${st === "ok" ? "Working" : st === "again" ? "Needs connecting again" : "Not connected"} · ${what}</div></div>
+          ${st === "never" ? "" : `<button class="btn ${st === "ok" ? "quiet" : ""} sybtn" data-connect="${id}">Connect again</button>`}</div>`; }).join("")}</div>` : ""}
         ${settingCards("system", b)}
         ${SY.events && SY.events.length ? `<div class="card"><div class="label">Lately</div>${SY.events.map((e) => `<div class="sprow"><div class="grow"><b class="syev">${evText(e)}</b>
           <div class="meta">${e.device && nameOf(e.device) ? esc(nameOf(e.device)) + " · " : ""}${syAgo(e.at)}</div></div></div>`).join("")}</div>` : ""}
         <div class="note" id="spnote"></div>`;
       wireSettings(body, () => SY.boot, (nb) => { SY.boot = nb; }, renderSystem);
+      body.querySelector("#sypair").onclick = pairSheet;
+      body.querySelectorAll("[data-connect]").forEach((btn) => (btn.onclick = () => connectSheet(btn.dataset.connect)));
       body.querySelectorAll("[data-ren]").forEach((btn) => (btn.onclick = () => renameSheet(b.devices.find((d) => d.id === btn.dataset.ren))));
+    }
+    function pairSheet() {
+      openSheet(`<h2>Pair a phone</h2><div class="meta">Give the new phone a name. You'll get a code to type on it.</div>
+        <input id="pn" type="text" maxlength="24" placeholder="New phone">
+        <div class="btns"><button class="btn" id="ps">Get a code</button><button class="btn quiet" id="sx">Close</button></div><div class="err"></div>`, (box) => {
+        box.querySelector("#sx").onclick = closeSheet;
+        box.querySelector("#ps").onclick = async () => { try { const r = await sycall("pair", { name: box.querySelector("#pn").value });
+          openSheet(`<h2>${esc(r.code)}</h2><div class="meta">On the new phone, open Jarvis and type this code. It works once, for ${esc(r.minutes)} minutes. The app is at benhuber-vitra.github.io/jarvis-app/android.</div>
+            <div class="btns"><button class="btn" id="sx">Done</button></div>`, (b2) => { b2.querySelector("#sx").onclick = () => { closeSheet(); loadSystem(); }; }); } catch (e) { sheetErr(e.message); } };
+      });
+    }
+    function unpairSheet(d) {
+      openSheet(`<h2>Unpair ${esc(d.name)}?</h2><div class="meta">Jarvis stops working on it at once, and it gets no more alerts. To use it again, pair it under a new name.</div>
+        <div class="btns"><button class="btn" id="us">Unpair</button><button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`, (box) => {
+        box.querySelector("#sx").onclick = closeSheet;
+        box.querySelector("#us").onclick = async () => { try { await sycall("unpair", { id: d.id }); closeSheet(); loadSystem(); } catch (e) { sheetErr(e.message); } };
+      });
+    }
+    async function connectSheet(id) {
+      const n = id === "google" ? "Google" : "Spotify";
+      let url = ""; try { url = (await sycall("connect", { provider: id })).url; } catch (e) { sv("Couldn't start: " + e.message); return; }
+      openSheet(`<h2>Connect ${n} again</h2><div class="meta">1. Open ${n} and allow everything.<br>2. You'll land on a page that can't open. That's expected: copy its whole address.<br>3. Come back and paste it here.</div>
+        <div class="btns" style="margin-bottom:12px"><a class="btn" id="co" style="text-align:center;text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Open ${n}</a></div>
+        <input id="ca" type="text" autocomplete="off" placeholder="http://127.0.0.1:8888/callback?...">
+        <div class="btns"><button class="btn" id="cs">Finish</button><button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`, (box) => {
+        box.querySelector("#sx").onclick = closeSheet;
+        box.querySelector("#cs").onclick = async () => { try { await sycall("connected", { address: box.querySelector("#ca").value }); closeSheet(); loadSystem(); } catch (e) { sheetErr(e.message); } };
+      });
     }
     function renameSheet(d) {
       openSheet(`<h2>Rename ${esc(d.name)}</h2><div class="meta">It's what you'll say: "on my ${esc(d.name.toLowerCase())}".</div>
         <input id="dn" type="text" maxlength="24" value="${esc(d.name)}">
-        <div class="btns"><button class="btn" id="ds">Save</button><button class="btn quiet" id="sx">Cancel</button></div><div class="err"></div>`, (box) => {
+        <div class="btns"><button class="btn" id="ds">Save</button><button class="btn quiet" id="sx">Cancel</button></div>
+        ${d.paired && d.id !== SY.boot.device.id ? `<div class="btns"><button class="btn quiet" id="du">Unpair this phone</button></div>` : ""}<div class="err"></div>`, (box) => {
         box.querySelector("#sx").onclick = closeSheet;
+        if (box.querySelector("#du")) box.querySelector("#du").onclick = () => unpairSheet(d);
         const save = async () => { try { SY.boot = await sycall("device", { id: d.id, name: box.querySelector("#dn").value }); closeSheet(); renderSystem(); } catch (e) { sheetErr(e.message); } };
         box.querySelector("#ds").onclick = save; box.querySelector("#dn").onkeydown = (e) => { if (e.key === "Enter") save(); };
       });
@@ -9231,7 +9321,7 @@ function changelog(items, tz) {
 
 return { TYPES, PRIORITIES, STATUSES, ACTIVE, fbId, scrub, scrubDeep, normalizeError, autoTitle, looksLikeFailure, sortItems, byPriority, changelog };
  })();
-    const APP_VERSION = "phone 135b0d3 \u00b7 built 2026-12-27 12:13";
+    const APP_VERSION = "phone 7c0cb4c \u00b7 built 2026-12-28 02:46";
     window.JARVIS_VERSION = APP_VERSION;
     const FB_DEVICE = /\/cloud$/.test(FN) ? "laptop" : "phone";
     const FBS = { items: null, typeF: "all", statusF: "active", from: "Talk", sent: null, showDismissed: false,
